@@ -481,6 +481,7 @@ const MODULES = [
   {id: "docs", name: "函文", hidden: true, show: p => p.docs !== "—"},
   {id: "legal", name: "法務期限", hidden: true, show: p => p.legal !== "—"},
   {id: "journey", name: "員工旅程", show: p => !!p.journey && p.journey !== "—"},
+  {id: "vcard", name: "虛擬卡", show: p => p.isAdmin || p.work === "正職"},
   {id: "info", name: "行政資料", show: p => p.isAdmin || (ME && ME.info > 0)},
   {id: "assets", name: "資產管理系統", show: p => p.assets !== "—"},
   {id: "settings", name: "權限設定", show: p => p.isAdmin},
@@ -567,9 +568,10 @@ function loadInteg() {
   }).catch(() => {});
 }
 
-const NAV_GROUPS = [["總覽", ["home"]], ["工作台", ["@todo", "work", "pt", "sop"]], ["行政作業", ["mail", "journey", "vendors", "info"]], ["已整合系統", ["@booking", "assets", "contracts", "@software", "@fixedfee", "@*"]], ["系統", ["settings", "notify", "integrations"]]];
+const NAV_GROUPS = [["總覽", ["home"]], ["工作台", ["@todo", "work", "pt", "sop"]], ["行政作業", ["mail", "journey", "vcard", "vendors", "info"]], ["已整合系統", ["@booking", "assets", "contracts", "@software", "@fixedfee", "@*"]], ["系統", ["settings", "notify", "integrations"]]];
 const SVG_I = {"home": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/><path d=\"M10 21v-6h4v6\"/></svg>", "work": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\"/><path d=\"m8 12 3 3 5-6\"/></svg>", "pt": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>", "sop": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z\"/><path d=\"M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z\"/></svg>", "mail": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 12h-6l-2 3h-4l-2-3H2\"/><path d=\"M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z\"/></svg>", "journey": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15.5 8.5-2 5-5 2 2-5z\"/></svg>", "assets": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"11\" rx=\"2\"/><path d=\"M2 20h20\"/></svg>", "vendors": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9l1.5-5h15L21 9\"/><path d=\"M4 9v11h16V9\"/><path d=\"M9 20v-6h6v6\"/></svg>", "contracts": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M8 13h8M8 17h5\"/></svg>", "docs": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m3 7 9 6 9-6\"/></svg>", "legal": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v18M7 21h10M5 7h14\"/><path d=\"m5 7-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z\"/></svg>", "info": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>", "settings": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1\"/><circle cx=\"15\" cy=\"6\" r=\"2\"/><circle cx=\"9\" cy=\"12\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/></svg>", "warn": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3 2 20h20z\"/><path d=\"M12 10v4M12 17v.5\"/></svg>"};
 const NAV_ICON = Object.assign({}, SVG_I, {
+  vcard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg>',
   notify: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>',
@@ -650,7 +652,7 @@ function route() {
   if (isFrame) return showFrame(id);
   const sec = document.createElement("section");
   main.appendChild(sec);
-  ({home: renderHome, legal: renderLegal, docs: renderDocs, journey: renderJourney, info: renderInfo, settings: renderSettings, notify: renderNotify, integrations: renderInteg, monthly: renderMonthly})[id](sec);
+  ({home: renderHome, legal: renderLegal, docs: renderDocs, journey: renderJourney, info: renderInfo, settings: renderSettings, notify: renderNotify, integrations: renderInteg, monthly: renderMonthly, vcard: renderVcard})[id](sec);
 }
 
 function showFrame(id) {
@@ -941,6 +943,454 @@ function moEdit(it) {
     }
   });
   document.body.appendChild(d);
+}
+
+/* ================= 虛擬卡：卡片紀錄、每月刷卡與 Invoice 核對 ================= */
+let VC = null, vcTab = "cards", vcMonth = "", vcF = {q: "", state: "live", dept: "", inv: "all", qs: "all"}, VCQ = null, vcQ = "";
+const vcMoney = n => { const v = Math.round(Number(n) || 0); return "NT$" + v.toLocaleString("en-US"); };
+const VC_STATE_CHIP = {"使用中": "green", "即將到期": "amber", "已失效": "", "已停用": "red"};
+const VC_INV_CHIP = {"待核對": "amber", "已核對": "green", "缺 Invoice": "red", "不需 Invoice": ""};
+const VC_CLAIM_CHIP = {"未報銷": "amber", "已報銷": "green", "不需報銷": ""};
+const VC_RENEW_CHIP = {"待確認": "amber", "續用（申請新卡）": "blue", "已換新卡": "green", "不續用": ""};
+const vcCard = id => (VC.cards || []).find(c => c.id === id);
+async function vcCall(fn, args) { VC = await PF.call(fn, args); if (VC.month) vcMonth = VC.month; return VC; }
+async function renderVcard(sec) {
+  vcMonth = vcMonth || ym(today());
+  sec.innerHTML = `<div class="toolbar"><h2>虛擬卡</h2><span class="note">申請紀錄、每月刷卡與 Invoice 核對</span><span class="sp"></span>
+    <button class="btn" data-vcimp="cards">匯入卡片報表</button><button class="btn" data-vcimp="tx">匯入刷卡明細</button><button class="btn" data-vcimp="claims">匯入報銷明細</button><button class="btn primary" data-vcnew>＋ 新增卡片</button></div>
+    <div class="subtabs" id="vcTabs"></div><div id="vcBody"><div class="empty"><span class="spin"></span> 載入中…</div></div>`;
+  sec.onclick = vcClick;
+  try { await vcCall("pf_apiVcBoot", [vcMonth]); } catch (e) { $("#vcBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
+  if (view !== "vcard") return;
+  vcDraw();
+}
+function vcDraw() {
+  const pend = Object.values(VC.months || {}).reduce((a, m) => a + m.pending, 0);
+  $("#vcTabs").innerHTML = [["cards", "卡片紀錄"], ["tx", "每月刷卡與 Invoice" + (pend ? ` <span class="chip amber" style="margin-left:4px">${pend}</span>` : "")], ["quarter", "每季確認"], ["log", "異動紀錄"]].map(([k, n]) => `<button data-vct="${k}" aria-current="${vcTab === k}">${n}</button>`).join("");
+  ({cards: vcCards, tx: vcTx, quarter: vcQuarter, log: vcLog})[vcTab]();
+}
+function vcClick(e) {
+  const t = e.target.closest("[data-vct]"); if (t) { vcTab = t.dataset.vct; return vcDraw(); }
+  if (e.target.closest("[data-vcnew]")) return vcEditCard(null);
+  const im = e.target.closest("[data-vcimp]"); if (im) return vcImport(im.dataset.vcimp);
+  const mm = e.target.closest("[data-vcm]"); if (mm) { vcMonth = mm.dataset.vcm === "0" ? ym(today()) : monthAdd(vcMonth, +mm.dataset.vcm); return vcReload(); }
+  const fi = e.target.closest("[data-vcinvf]"); if (fi) { vcF.inv = fi.dataset.vcinvf; return vcTx(); }
+  const ks = e.target.closest("[data-vcks]"); if (ks) { vcF.state = ks.dataset.vcks; return vcCards(); }
+  const nt = e.target.closest("[data-vcnotify]"); if (nt) { e.stopPropagation(); return vcNotify(nt.dataset.vcnotify); }
+  const cr = e.target.closest("[data-vccard]"); if (cr) return vcEditCard(vcCard(cr.dataset.vccard));
+  const tr = e.target.closest("[data-vctx]"); if (tr && !e.target.closest("select,a,button,input")) return vcTxDrawer(VC.tx.find(x => x.id === tr.dataset.vctx));
+  const gm = e.target.closest("[data-vcgo]"); if (gm) { vcMonth = gm.dataset.vcgo; vcTab = "tx"; return vcReload(); }
+  const ex = e.target.closest("[data-vcexp]"); if (ex) return vcExport(ex.dataset.vcexp);
+  const rm = e.target.closest("[data-vcremind]"); if (rm) return vcRemindNow(rm);
+  const tg = e.target.closest("[data-vctrig]"); if (tg) { tg.disabled = true; return vcCall("pf_apiVcTrigger", [tg.dataset.vctrig === "1", vcMonth]).then(() => { vcDraw(); toast(VC.autoRemind ? "已開啟每日自動提醒（每天 09:00）" : "已關閉每日自動提醒"); }).catch(err => { toast(err.message); tg.disabled = false; }); }
+}
+async function vcReload() {
+  $("#vcBody").innerHTML = '<div class="empty"><span class="spin"></span> 載入中…</div>';
+  try { await vcCall("pf_apiVcBoot", [vcMonth]); vcDraw(); } catch (e) { $("#vcBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+}
+
+/* ---------- 卡片紀錄 ---------- */
+function vcCards() {
+  const C = VC.cards || [];
+  const n = s => C.filter(c => c.state === s).length;
+  const depts = [...new Set(C.map(c => c.dept).filter(Boolean))].sort();
+  const q = vcF.q.trim().toLowerCase();
+  const list = C.filter(c => (vcF.state === "all" || (vcF.state === "live" ? (c.state === "使用中" || c.state === "即將到期") : c.state === vcF.state)) &&
+    (!vcF.dept || c.dept === vcF.dept) && (!q || [c.last4, c.name, c.holder, c.applicant, c.formNo, c.vendor, c.purpose].join(" ").toLowerCase().includes(q)))
+    .sort((a, b) => (a.state === "即將到期" ? 0 : 1) - (b.state === "即將到期" ? 0 : 1) || String(a.end || "9").localeCompare(String(b.end || "9")));
+  const kpi = (k, label, cls, ic) => `<button class="kpi" data-vcks="${k}"><span class="ic">${ic}</span><b class="${cls}">${k === "live" ? n("使用中") + n("即將到期") : n(k)}</b><span>${label}</span></button>`;
+  $("#vcBody").innerHTML = `<div class="kpis">${kpi("live", "使用中的卡", "", "💳")}${kpi("即將到期", VC.noticeDays + " 天內到期", n("即將到期") ? "amber" : "", "⏰")}${kpi("已失效", "已失效", "", "🗂")}${kpi("已停用", "已停用", "", "⛔")}</div>
+    <div class="filters" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <input id="vcQ" type="search" placeholder="搜尋末 4 碼、卡片名稱、持卡人、表單編號" value="${esc(vcF.q)}" style="min-width:260px">
+      <select id="vcS">${[["live", "使用中＋即將到期"], ["即將到期", "即將到期"], ["已失效", "已失效"], ["已停用", "已停用"], ["all", "全部"]].map(([v, l]) => `<option value="${v}"${vcF.state === v ? " selected" : ""}>${l}</option>`).join("")}</select>
+      <select id="vcD"><option value="">全部費用歸屬</option>${depts.map(d => `<option${vcF.dept === d ? " selected" : ""}>${esc(d)}</option>`).join("")}</select>
+      <span class="note" style="align-self:center">${list.length} 張</span><span style="flex:1"></span>
+      ${VC.notify ? `<button class="btn small" data-vcremind title="到期前 ${VC.remindDays.join("、")} 天會自動通知申請人">立即檢查到期提醒</button>` : ""}<button class="btn small" data-vcexp="cards">下載卡片清單</button></div>
+    ${!VC.notify ? "" : `<div class="${VC.autoRemind ? "note" : "banner"}" style="margin:-4px 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">${VC.autoRemind
+      ? `✅ 每日自動提醒已開啟：每天 09:00 檢查，到期前 ${VC.remindDays.join("、")} 天用 Slack 私訊（沒有 Slack 時寄 Email）通知申請人是否要續用。<button class="btn small" data-vctrig="0">關閉</button>`
+      : `⏰ 每日自動提醒還沒開啟。開啟後每天 09:00 會檢查快到期的卡，通知申請人是否要續用，離職人員有使用中的卡也會提醒行政。<button class="btn small primary" data-vctrig="1">開啟每日自動提醒</button>`}</div>`}
+    ${C.length ? (list.length ? `<div class="tablewrap"><table style="min-width:960px"><thead><tr><th>末 4 碼</th><th>卡片名稱</th><th>持卡人（申請人）</th><th>費用歸屬</th><th style="text-align:right">額度</th><th>使用期間</th><th>狀態</th><th>續用</th><th style="text-align:right">${Number(VC.month.slice(5))} 月刷卡</th><th></th></tr></thead><tbody>
+      ${list.map(c => `<tr class="click" data-vccard="${esc(c.id)}" style="cursor:pointer"><td><b style="font-family:var(--mono,monospace)">${esc(c.last4)}</b></td><td>${esc(c.name)}${c.vendor ? `<div class="note">${esc(c.vendor)}</div>` : ""}</td><td>${esc(c.holder || "—")}${c.applicant && c.applicant !== c.holder ? `<div class="note">申請：${esc(c.applicant)}</div>` : ""}</td><td>${esc(c.dept || "—")}</td><td style="text-align:right">${c.limit ? vcMoney(c.limit) : "—"}</td><td>${c.start || c.end ? `${showDate(c.start)} – ${showDate(c.end)}` : "—"}${c.state === "即將到期" ? `<div class="note" style="color:var(--warn)">剩 ${daysLeft(c.end)} 天</div>` : ""}</td><td><span class="chip ${VC_STATE_CHIP[c.state] || ""}">${c.state}</span></td><td>${c.renew ? `<span class="chip ${VC_RENEW_CHIP[c.renew] || ""}">${esc(c.renew)}</span>` : (c.state === "即將到期" ? '<span class="chip amber">待確認</span>' : '<span class="note">—</span>')}</td><td style="text-align:right">${VC.monthSum[c.id] ? vcMoney(VC.monthSum[c.id]) : '<span class="note">—</span>'}</td>
+        <td style="white-space:nowrap">${c.state === "使用中" || c.state === "即將到期" ? `<button class="btn small" data-vcnotify="${esc(c.id)}" title="用 Slack 私訊問申請人是否續用">💬 通知</button>${c.notifiedAt ? `<div class="note">已通知 ${showDate(c.notifiedAt)}</div>` : ""}` : ""}</td></tr>`).join("")}
+      </tbody></table></div>` : '<div class="card"><div class="empty">沒有符合條件的卡片</div></div>')
+    : `<div class="card"><div class="empty">還沒有虛擬卡紀錄。<br>從 Commeet 下載虛擬卡報表後按「匯入卡片報表」，或按「新增卡片」一張一張建立。</div></div>`}`;
+  const q2 = $("#vcQ"); q2.oninput = () => { clearTimeout(q2.t); q2.t = setTimeout(() => { vcF.q = q2.value; vcCards(); const n2 = $("#vcQ"); n2.focus(); n2.setSelectionRange(n2.value.length, n2.value.length); }, 300); };
+  $("#vcS").onchange = e => { vcF.state = e.target.value; vcCards(); };
+  $("#vcD").onchange = e => { vcF.dept = e.target.value; vcCards(); };
+}
+function vcEditCard(c) {
+  const isNew = !c; c = c || {status: ""};
+  const logs = isNew ? [] : (VC.logs || []).filter(l => l.cardId === c.id).slice(0, 20);
+  const d = document.createElement("div"); d.className = "drawer";
+  const f = (k, l, ph, type) => `<label class="fld">${l}<input id="vc_${k}" ${type ? `type="${type}"` : ""} value="${esc(c[k] || "")}" placeholder="${esc(ph || "")}"></label>`;
+  d.innerHTML = `<div class="panel" role="dialog" aria-label="虛擬卡"><div class="hdr"><h2>${isNew ? "新增虛擬卡" : esc(c.last4 + "　" + c.name)}</h2><button class="btn small" data-x>關閉</button></div>
+    <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 12px">
+      ${f("last4", "卡號末 4 碼 *", "例如 4217")}${f("name", "卡片名稱（用途）*", "例如 Twilio 簡訊")}
+      ${f("holder", "持卡人", "")}${f("applicant", "申請人", "")}
+      ${f("dept", "費用歸屬", "例如 Leadership")}${f("formNo", "表單編號", "例如 VA20250514-0001")}
+      ${f("start", "使用期間起", "", "date")}${f("end", "使用期間迄", "", "date")}
+      ${f("limit", "卡片額度（台幣）", "例如 60000")}${f("applyDate", "申請日", "", "date")}
+      ${f("vendor", "扣款廠商／服務", "例如 Twilio、Google Workspace")}
+      <label class="fld">狀態<select id="vc_status"><option value="">依使用期間自動判斷</option><option${c.status === "停用" ? " selected" : ""}>停用</option><option${c.status === "已失效" ? " selected" : ""}>已失效</option></select></label>
+      <label class="fld">申請人 Email<input id="vc_applicantEmail" type="email" value="${esc(c.applicantEmail || "")}" placeholder="${esc(c.applicantAuto ? "自動找到：" + c.applicantAuto : "找不到時請填，到期提醒會寄給他")}"></label>
+      <label class="fld">持卡人 Email<input id="vc_holderEmail" type="email" value="${esc(c.holderEmail || "")}" placeholder="${esc(c.holderAuto ? "自動找到：" + c.holderAuto : "選填")}"></label>
+      <label class="fld">續用確認<select id="vc_renew"><option value="">（還沒到期，不用確認）</option>${(VC.renewOpts || []).map(o => `<option${c.renew === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></label>
+      <label class="fld">續用備註<input id="vc_renewNote" value="${esc(c.renewNote || "")}" placeholder="例如：已申請新卡 VA20261201-0003"></label>
+    </div>
+    <label class="fld">用途說明<textarea id="vc_purpose" rows="2" placeholder="例如：每月簡訊驗證費，由產品部使用">${esc(c.purpose || "")}</textarea></label>
+    <label class="fld">備註<textarea id="vc_note" rows="2" placeholder="例如：2025/12/31 到期後換到新卡">${esc(c.note || "")}</textarea></label>
+    <p class="note" style="margin:0">只記錄卡號末 4 碼，請不要填完整卡號、有效期限或安全碼。</p>
+    ${logs.length ? `<div><div class="note" style="margin-bottom:6px">異動紀錄</div><ul class="plain">${logs.map(l => `<li><span class="t">${esc(l.at.slice(0, 10))}　${esc(l.action)}：${esc(l.detail)}</span><span class="note">${esc(String(l.by).split("@")[0])}</span></li>`).join("")}</ul></div>` : ""}
+    <div class="foot">${isNew ? "" : '<button class="btn" data-del style="color:var(--danger)">刪除</button><button class="btn" data-ntf>💬 Slack 通知申請人</button>'}<span class="sp"></span><button class="btn" data-x>取消</button><button class="btn primary" data-save>儲存</button></div></div>`;
+  document.body.appendChild(d);
+  const close = () => d.remove();
+  d.onclick = async ev => {
+    if (ev.target === d || ev.target.closest("[data-x]")) return close();
+    if (ev.target.closest("[data-ntf]")) { close(); return vcNotify(c.id); }
+    if (ev.target.closest("[data-del]")) {
+      const b = ev.target.closest("[data-del]");
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "確定刪除？"; return; }
+      try { await vcCall("pf_apiVcRemoveCard", [c.id, vcMonth]); close(); vcDraw(); toast("已刪除"); } catch (e2) { toast(e2.message); }
+      return;
+    }
+    if (ev.target.closest("[data-save]")) {
+      const v = k => (d.querySelector("#vc_" + k) || {}).value || "";
+      const obj = {id: c.id, last4: v("last4"), name: v("name"), holder: v("holder"), applicant: v("applicant"), dept: v("dept"), formNo: v("formNo"), start: v("start"), end: v("end"),
+        limit: v("limit"), applyDate: v("applyDate"), vendor: v("vendor"), status: v("status"), purpose: v("purpose"), note: v("note"),
+        applicantEmail: v("applicantEmail"), holderEmail: v("holderEmail"), renew: v("renew"), renewNote: v("renewNote")};
+      if (!/\d{4}/.test(obj.last4)) return toast("請填寫卡號末 4 碼");
+      if (!obj.name.trim()) return toast("請填寫卡片名稱");
+      const b = ev.target.closest("[data-save]"); b.disabled = true; b.textContent = "儲存中…";
+      try { await vcCall("pf_apiVcSaveCard", [obj, vcMonth]); close(); vcDraw(); toast("已儲存"); } catch (e2) { toast(e2.message); b.disabled = false; b.textContent = "儲存"; }
+    }
+  };
+}
+
+/* ---------- 每月刷卡與 Invoice ---------- */
+function vcTx() {
+  const T = VC.tx || [], k = s => T.filter(t => (t.invStatus || "待核對") === s).length;
+  const noCard = T.filter(t => !t.cardId || !vcCard(t.cardId));
+  const total = T.reduce((a, t) => a + (Number(t.amount) || 0), 0);
+  const list = T.filter(t => vcF.inv === "all" || (vcF.inv === "nocard" ? (!t.cardId || !vcCard(t.cardId)) : vcF.inv === "noclaim" ? (t.claimStatus || "未報銷") === "未報銷" : (t.invStatus || "待核對") === vcF.inv));
+  const other = Object.entries(VC.months || {}).filter(([m, x]) => m !== VC.month && x.pending).sort((a, b) => b[0].localeCompare(a[0]));
+  const fb = (v, l, n, cls) => `<button data-vcinvf="${v}" aria-current="${vcF.inv === v}">${l}${n != null ? ` <span class="chip ${cls || ""}" style="margin-left:2px">${n}</span>` : ""}</button>`;
+  $("#vcBody").innerHTML = `<div class="toolbar" style="margin-bottom:12px"><button class="btn small" data-vcm="-1" aria-label="上個月">‹</button><b style="font-size:17px">${VC.month.replace("-", " 年 ")} 月</b><button class="btn small" data-vcm="1" aria-label="下個月">›</button><button class="btn small" data-vcm="0">本月</button>
+      <span class="sp"></span><span class="note">本月 ${T.length} 筆，合計 ${vcMoney(total)}</span><button class="btn small" data-vcexp="tx">下載核對報表</button></div>
+    ${other.length ? `<div class="banner" style="margin-bottom:12px">其他月份還有待處理：${other.map(([m, x]) => `<a href="javascript:void 0" data-vcgo="${m}">${m.replace("-", "/")}（${x.pending} 筆）</a>`).join("、")}</div>` : ""}
+    <div class="subtabs" style="margin-bottom:12px">${fb("all", "全部", T.length)}${fb("待核對", "待核對", k("待核對"), "amber")}${fb("缺 Invoice", "缺 Invoice", k("缺 Invoice"), "red")}${fb("已核對", "已核對", k("已核對"), "green")}${fb("不需 Invoice", "不需 Invoice", k("不需 Invoice"))}${fb("noclaim", "未報銷", T.filter(t => (t.claimStatus || "未報銷") === "未報銷").length, "amber")}${noCard.length ? fb("nocard", "找不到卡片", noCard.length, "red") : ""}</div>
+    ${T.length ? (list.length ? `<div class="tablewrap"><table style="min-width:1000px"><thead><tr><th>日期</th><th>卡片</th><th>商家</th><th style="text-align:right">金額</th><th>Invoice</th><th>檔案</th><th>報銷</th><th>備註</th></tr></thead><tbody>
+      ${list.map(t => { const c = vcCard(t.cardId); return `<tr data-vctx="${esc(t.id)}" style="cursor:pointer"><td>${showDate(t.date)}</td>
+        <td><b style="font-family:var(--mono,monospace)">${esc(t.last4)}</b> ${c ? esc(c.name) : '<span class="chip red">找不到卡片</span>'}${c && c.holder ? `<div class="note">${esc(c.holder)}</div>` : (t.holder ? `<div class="note">${esc(t.holder)}</div>` : "")}</td>
+        <td>${esc(t.merchant || "—")}${t.desc ? `<div class="note">${esc(t.desc)}</div>` : ""}</td>
+        <td style="text-align:right;white-space:nowrap">${vcMoney(t.amount)}${t.origAmount && t.currency && t.currency !== "TWD" ? `<div class="note">${esc(t.currency)} ${esc(t.origAmount)}</div>` : ""}</td>
+        <td><select data-vcinv="${esc(t.id)}">${VC.invStatuses.map(s => `<option${(t.invStatus || "待核對") === s ? " selected" : ""}>${s}</option>`).join("")}</select>${t.invNo ? `<div class="note">${esc(t.invNo)}</div>` : ""}</td>
+        <td>${(t.files || []).length ? `📎 ${t.files.length}` : (t.invLink ? "🔗" : '<span class="note">—</span>')}</td>
+        <td><span class="chip ${VC_CLAIM_CHIP[t.claimStatus || "未報銷"] || ""}">${esc(t.claimStatus || "未報銷")}</span>${t.claimNo ? `<div class="note">${esc(t.claimNo)}</div>` : ""}</td>
+        <td class="note" style="max-width:200px">${esc(t.note || "")}</td></tr>`; }).join("")}
+      </tbody></table></div>` : '<div class="card"><div class="empty">這個篩選沒有資料</div></div>')
+    : `<div class="card"><div class="empty">${VC.month.replace("-", "/")} 還沒有刷卡紀錄。<br>從 Commeet 或銀行下載刷卡明細後，按右上角「匯入刷卡明細」。</div></div>`}`;
+  document.querySelectorAll("[data-vcinv]").forEach(s => s.onchange = async () => {
+    s.disabled = true;
+    try { await vcCall("pf_apiVcSaveTx", [s.dataset.vcinv, {invStatus: s.value}, vcMonth]); vcDraw(); toast("已更新"); } catch (e) { toast(e.message); s.disabled = false; }
+  });
+}
+function vcTxDrawer(t) {
+  if (!t) return;
+  const c = vcCard(t.cardId);
+  const d = document.createElement("div"); d.className = "drawer";
+  const paint = () => {
+    const x = VC.tx.find(y => y.id === t.id) || t;
+    d.innerHTML = `<div class="panel" role="dialog" aria-label="刷卡紀錄"><div class="hdr"><h2>${esc(x.merchant || "刷卡紀錄")}</h2><button class="btn small" data-x>關閉</button></div>
+      <dl class="dl"><dt>日期</dt><dd>${esc(x.date)}</dd><dt>金額</dt><dd>${vcMoney(x.amount)}${x.origAmount && x.currency && x.currency !== "TWD" ? `（${esc(x.currency)} ${esc(x.origAmount)}）` : ""}</dd>
+        <dt>卡片</dt><dd>${esc(x.last4)}　${c ? esc(c.name + (c.holder ? "／" + c.holder : "")) : '<span class="chip red">找不到卡片</span>'}</dd>${x.desc ? `<dt>說明</dt><dd>${esc(x.desc)}</dd>` : ""}
+        ${x.checkedBy ? `<dt>核對</dt><dd>${esc(String(x.checkedBy).split("@")[0])}　${esc(String(x.checkedAt).slice(0, 10))}</dd>` : ""}</dl>
+      ${!c ? `<label class="fld">對應到哪一張卡<select id="vt_card"><option value="">（找不到）</option>${(VC.cards || []).filter(k => k.last4 === x.last4).concat((VC.cards || []).filter(k => k.last4 !== x.last4)).map(k => `<option value="${esc(k.id)}">${esc(k.last4 + "　" + k.name + (k.holder ? "／" + k.holder : ""))}</option>`).join("")}</select></label>` : ""}
+      <label class="fld">Invoice 狀態<select id="vt_st">${VC.invStatuses.map(s => `<option${(x.invStatus || "待核對") === s ? " selected" : ""}>${s}</option>`).join("")}</select></label>
+      <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 12px"><label class="fld">Invoice 號碼<input id="vt_no" value="${esc(x.invNo || "")}" placeholder="例如 INV-2026-0012"></label><label class="fld">Invoice 連結<input id="vt_link" value="${esc(x.invLink || "")}" placeholder="https://"></label></div>
+      <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 12px"><label class="fld">報銷狀態<select id="vt_cl">${(VC.claimStatuses || []).map(s => `<option${(x.claimStatus || "未報銷") === s ? " selected" : ""}>${s}</option>`).join("")}</select></label><label class="fld">報銷單號<input id="vt_clno" value="${esc(x.claimNo || "")}" placeholder="Commeet 報銷單號"></label></div>
+      ${x.claimDate || x.claimBy ? `<div class="note">報銷：${esc(x.claimDate || "")} ${esc(x.claimBy || "")}</div>` : ""}
+      <label class="fld">備註<textarea id="vt_note" rows="2" placeholder="例如：已請廠商補寄 Invoice">${esc(x.note || "")}</textarea></label>
+      <div class="fld">Invoice 檔案<div>${(x.files || []).map(f => `<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><a href="javascript:void 0" data-vf="${esc(f.id)}">📎 ${esc(f.name)}</a><button class="btn small" data-vfdel="${esc(f.id)}">移除</button></div>`).join("") || '<span class="note">還沒有檔案</span>'}</div>
+        <label class="btn small" style="width:fit-content;margin-top:6px">＋ 上傳 Invoice<input type="file" hidden id="vt_file" accept=".pdf,image/*,.xlsx,.xls,.csv,.doc,.docx"></label></div>
+      <div class="foot"><button class="btn" data-del style="color:var(--danger)">刪除這筆</button><span class="sp"></span><button class="btn" data-x>取消</button><button class="btn primary" data-save>儲存</button></div></div>`;
+    d.querySelector("#vt_file").onchange = async ev => {
+      const file = ev.target.files[0]; if (!file) return;
+      if (file.size > 15 * 1024 * 1024) return toast("檔案太大（超過 15MB）");
+      toast("上傳中…");
+      const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(file); });
+      try { await vcCall("pf_apiVcAttach", [t.id, {name: file.name, mime: file.type, b64}, vcMonth]); paint(); vcDraw(); toast("已上傳，狀態改為已核對"); } catch (e) { toast(e.message); }
+    };
+  };
+  paint();
+  document.body.appendChild(d);
+  d.onclick = async ev => {
+    if (ev.target === d || ev.target.closest("[data-x]")) return d.remove();
+    const vf = ev.target.closest("[data-vf]");
+    if (vf) { try { const r = await PF.call("pf_apiVcFile", [vf.dataset.vf]); const a = document.createElement("a"); a.href = "data:" + r.mime + ";base64," + r.b64; a.download = r.name; if (/pdf|image/.test(r.mime)) { const w = window.open(); if (w) w.document.write(`<title>${esc(r.name)}</title><iframe src="${a.href}" style="border:0;width:100%;height:100vh"></iframe>`); else a.click(); } else a.click(); } catch (e) { toast(e.message); } return; }
+    const fd = ev.target.closest("[data-vfdel]");
+    if (fd) { try { await vcCall("pf_apiVcDetach", [t.id, fd.dataset.vfdel, vcMonth]); paint(); vcDraw(); } catch (e) { toast(e.message); } return; }
+    if (ev.target.closest("[data-del]")) {
+      const b = ev.target.closest("[data-del]");
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "確定刪除？"; return; }
+      try { await vcCall("pf_apiVcRemoveTx", [t.id, vcMonth]); d.remove(); vcDraw(); toast("已刪除"); } catch (e) { toast(e.message); }
+      return;
+    }
+    if (ev.target.closest("[data-save]")) {
+      const patch = {invStatus: d.querySelector("#vt_st").value, invNo: d.querySelector("#vt_no").value, invLink: d.querySelector("#vt_link").value.trim(), note: d.querySelector("#vt_note").value,
+        claimStatus: d.querySelector("#vt_cl").value, claimNo: d.querySelector("#vt_clno").value};
+      const cs = d.querySelector("#vt_card"); if (cs && cs.value) patch.cardId = cs.value;
+      try { await vcCall("pf_apiVcSaveTx", [t.id, patch, vcMonth]); d.remove(); vcDraw(); toast("已儲存"); } catch (e) { toast(e.message); }
+    }
+  };
+}
+
+/* ---------- 異動紀錄 ---------- */
+function vcLog() {
+  const L = VC.logs || [];
+  $("#vcBody").innerHTML = L.length ? `<div class="tablewrap"><table style="min-width:760px"><thead><tr><th>時間</th><th>卡片</th><th>動作</th><th>內容</th><th>操作人</th></tr></thead><tbody>
+    ${L.map(l => { const c = vcCard(l.cardId); return `<tr${c ? ` data-vccard="${esc(c.id)}" style="cursor:pointer"` : ""}><td style="white-space:nowrap">${esc(String(l.at).slice(0, 16).replace("T", " "))}</td><td><b style="font-family:var(--mono,monospace)">${esc(l.last4)}</b> ${c ? esc(c.name) : ""}</td><td>${esc(l.action)}</td><td class="note">${esc(l.detail)}</td><td>${esc(String(l.by).split("@")[0])}</td></tr>`; }).join("")}
+    </tbody></table></div>` : '<div class="card"><div class="empty">還沒有異動紀錄。新增、修改、匯入卡片時會自動記錄。</div></div>';
+}
+
+/* ---------- 匯入報表（Excel／CSV，欄位可以自己對應） ---------- */
+const VC_FIELDS = {
+  cards: [["last4", "卡號末 4 碼", /末.?4|卡號|卡片號碼|card\s*(no|number)/i, true], ["name", "卡片名稱", /卡片名稱|卡名|名稱|card\s*name/i, true], ["holder", "持卡人", /持卡人|使用人|holder/i],
+    ["applicant", "申請人", /申請人|applicant/i], ["dept", "費用歸屬", /費用歸屬|歸屬|部門|成本中心|department/i], ["formNo", "表單編號", /表單編號|表單號|單號|form/i],
+    ["applyDate", "申請日", /申請日/], ["start", "使用期間起（或整段使用期間）", /使用期間起|使用期間|開始|起始|生效|start/i], ["end", "使用期間迄", /使用期間迄|結束|到期|截止|end/i],
+    ["limit", "卡片額度", /額度|限額|limit/i], ["status", "卡片狀態", /狀態|status/i]],
+  tx: [["date", "交易日期", /交易日|消費日|日期|date/i, true], ["last4", "卡號末 4 碼", /末.?4|卡號|card/i, true], ["amount", "金額（台幣）", /台幣|入帳金額|新臺幣|新台幣|twd|金額|amount/i, true],
+    ["merchant", "商家／摘要", /商家|商店|特店|摘要|消費明細|merchant|description/i], ["currency", "幣別", /幣別|currency/i], ["origAmount", "原幣金額", /原幣|外幣|original/i],
+    ["holder", "持卡人", /持卡人|holder/i], ["auth", "授權碼", /授權碼|auth/i], ["desc", "說明／備註", /用途|備註|說明|memo|note/i]],
+  claims: [["formNo", "報銷單號", /單號|表單編號|編號|form/i], ["date", "消費日期", /消費日|交易日|發票日|單據日|日期|date/i, true], ["amount", "金額（台幣）", /台幣|新臺幣|金額|amount/i, true],
+    ["last4", "卡號末 4 碼（有的話）", /末.?4|卡號|card/i], ["applicant", "申請人", /申請人|報銷人|員工|applicant/i], ["desc", "說明", /說明|用途|摘要|項目|備註|memo/i]]
+};
+function vcLoadXlsx() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = () => no(new Error("無法載入讀取 Excel 的工具，請檢查網路")); document.head.appendChild(s); });
+}
+function vcImport(kind) {
+  const F = VC_FIELDS[kind];
+  const d = document.createElement("div"); d.className = "drawer";
+  const ttl = {cards: "匯入卡片報表", tx: "匯入刷卡明細", claims: "匯入報銷明細"}[kind];
+  const tip = {cards: "從 Commeet 下載虛擬卡申請報表（Excel 或 CSV）。同一張卡（表單編號＋末 4 碼相同）會更新資料，不會重複新增；平台上手填的用途說明、備註、Email 不會被蓋掉。",
+    tx: "從 Commeet 或銀行下載刷卡明細（Excel 或 CSV）。重複的交易會自動略過，並依末 4 碼和日期對應到卡片。",
+    claims: "從 Commeet 下載報銷明細（Excel 或 CSV）。系統會用「金額相同、日期相差 20 天內」（有卡號時再比對末 4 碼）找到對應的刷卡，標成「已報銷」並記下報銷單號；重複匯入不會重複計算。"}[kind];
+  d.innerHTML = `<div class="panel" role="dialog" aria-label="匯入"><div class="hdr"><h2>${ttl}</h2><button class="btn small" data-x>關閉</button></div>
+    <p class="note" style="margin:0">${tip}</p>
+    <label class="btn" style="width:fit-content">選擇檔案<input type="file" hidden id="vi_file" accept=".xlsx,.xls,.csv"></label>
+    <div id="vi_body"></div>
+    <div class="foot"><span class="sp"></span><button class="btn" data-x>取消</button><button class="btn primary" data-vcrun disabled>匯入</button></div></div>`;
+  document.body.appendChild(d);
+  let rows = [], head = [], map = {};
+  const mapped = () => rows.map(r => { const o = {}; F.forEach(([k]) => { o[k] = map[k] >= 0 ? r[map[k]] : ""; }); return o; })
+    .map(o => {   // 「使用期間」整段寫在一格時，拆成起迄
+      if (kind === "cards" && !o.end && typeof o.start === "string") { const m = o.start.match(/(\d{4}\D\d{1,2}\D\d{1,2}).*?(\d{4}\D\d{1,2}\D\d{1,2})/); if (m) { o.start = m[1]; o.end = m[2]; } }
+      return o; })
+    .filter(o => F.filter(f => f[3]).every(([k]) => String(o[k] == null ? "" : o[k]).trim() !== ""));
+  const paint = () => {
+    const ok = F.filter(f => f[3]).every(([k]) => map[k] >= 0), m = ok ? mapped() : [];
+    d.querySelector("#vi_body").innerHTML = `<div class="note" style="margin:6px 0">讀到 ${rows.length} 列。請確認每個欄位對應到檔案的哪一欄（標 * 的一定要有）：</div>
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:6px 10px;align-items:center">${F.map(([k, l, , req]) => `<span>${l}${req ? " *" : ""}</span><select data-map="${k}"><option value="-1">（沒有這欄）</option>${head.map((h, i) => `<option value="${i}"${map[k] === i ? " selected" : ""}>${esc(h || "第 " + (i + 1) + " 欄")}</option>`).join("")}</select>`).join("")}</div>
+      ${ok ? `<div class="note" style="margin:10px 0 4px">預覽前 5 筆（共 ${m.length} 筆可匯入）</div><div class="tablewrap"><table style="font-size:12.5px"><thead><tr>${F.filter(([k]) => map[k] >= 0).map(([, l]) => `<th>${l.replace(/（.*）/, "")}</th>`).join("")}</tr></thead><tbody>${m.slice(0, 5).map(o => `<tr>${F.filter(([k]) => map[k] >= 0).map(([k]) => `<td>${esc(String(o[k] == null ? "" : o[k]).slice(0, 30))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : '<div class="banner" style="margin-top:10px">請先對應標 * 的欄位</div>'}`;
+    d.querySelector("[data-vcrun]").disabled = !ok || !m.length;
+    d.querySelector("[data-vcrun]").textContent = ok && m.length ? `匯入 ${m.length} 筆` : "匯入";
+    d.querySelectorAll("[data-map]").forEach(s => s.onchange = () => { map[s.dataset.map] = Number(s.value); paint(); });
+  };
+  d.querySelector("#vi_file").onchange = async ev => {
+    const file = ev.target.files[0]; if (!file) return;
+    d.querySelector("#vi_body").innerHTML = '<div class="empty"><span class="spin"></span> 讀取中…</div>';
+    try {
+      await vcLoadXlsx();
+      const wb = XLSX.read(await file.arrayBuffer(), {type: "array", cellDates: true});
+      // 找資料最多的工作表，以及最像標題的那一列
+      let best = null;
+      wb.SheetNames.forEach(n => {
+        const A = XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: false, defval: "", dateNF: "yyyy-mm-dd"});
+        for (let i = 0; i < Math.min(15, A.length); i++) {
+          const score = F.filter(([, , re]) => A[i].some(c => re.test(String(c)))).length;
+          if (!best || score > best.score || (score === best.score && A.length > best.A.length)) best = {A, i, score};
+        }
+      });
+      if (!best || !best.A.length) throw new Error("檔案裡沒有資料");
+      head = best.A[best.i].map(c => String(c).trim());
+      rows = best.A.slice(best.i + 1).filter(r => r.some(c => String(c).trim() !== ""));
+      map = {};
+      const used = new Set();
+      F.forEach(([k, , re]) => { const i = head.findIndex((h, j) => !used.has(j) && re.test(h)); map[k] = i; if (i >= 0) used.add(i); });
+      paint();
+    } catch (e) { d.querySelector("#vi_body").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+  };
+  d.onclick = async ev => {
+    if (ev.target === d || ev.target.closest("[data-x]")) return d.remove();
+    const g = ev.target.closest("[data-vcrun]");
+    if (g && !g.disabled) {
+      g.disabled = true; g.textContent = "匯入中…";
+      try {
+        await vcCall({cards: "pf_apiVcImportCards", tx: "pf_apiVcImportTx", claims: "pf_apiVcImportClaims"}[kind], [mapped(), kind === "tx" ? "" : vcMonth]);
+        const r = VC.result || {};
+        d.remove(); vcTab = kind === "cards" ? "cards" : "tx"; if (kind === "claims") vcF.inv = "all"; vcDraw();
+        if (kind === "claims") { vcClaimResult(r); return; }
+        toast(kind === "cards" ? `新增 ${r.added} 張、更新 ${r.updated} 張、沒變動 ${r.same} 張` + (r.skipped ? `、略過 ${r.skipped} 列` : "")
+          : `新增 ${r.added} 筆` + (r.dup ? `、重複略過 ${r.dup} 筆` : "") + (r.noCard ? `、${r.noCard} 筆找不到卡片` : "") + (r.skipped ? `、資料不完整略過 ${r.skipped} 列` : ""));
+      } catch (e) { toast(e.message); g.disabled = false; g.textContent = "匯入"; }
+    }
+  };
+}
+
+function vcClaimResult(r) {
+  const d = document.createElement("div"); d.className = "drawer";
+  d.innerHTML = `<div class="panel" role="dialog" aria-label="報銷核對結果"><div class="hdr"><h2>報銷核對結果</h2><button class="btn small" data-x>關閉</button></div>
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><span class="ic">✅</span><b>${r.matched || 0}</b><span>對到刷卡，標為已報銷</span></div><div class="kpi"><span class="ic">↺</span><b>${r.already || 0}</b><span>之前已經對過</span></div><div class="kpi"><span class="ic">❓</span><b class="${(r.unmatched || []).length ? "amber" : ""}">${(r.unmatched || []).length}</b><span>找不到對應的刷卡</span></div></div>
+    ${(r.unmatched || []).length ? `<div class="note">以下報銷找不到對應的虛擬卡刷卡（可能是現金或個人卡報銷，或刷卡明細還沒匯入）：</div><div class="tablewrap"><table style="font-size:13px"><thead><tr><th>報銷單號</th><th>日期</th><th style="text-align:right">金額</th><th>申請人</th><th>說明</th></tr></thead><tbody>${r.unmatched.map(u => `<tr><td>${esc(u.formNo || "—")}</td><td>${esc(u.date)}</td><td style="text-align:right">${vcMoney(u.amount)}</td><td>${esc(u.who || "")}</td><td>${esc(u.desc || "")}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    <div class="foot"><span class="sp"></span><button class="btn primary" data-x>好</button></div></div>`;
+  document.body.appendChild(d);
+  d.onclick = ev => { if (ev.target === d || ev.target.closest("[data-x]")) d.remove(); };
+}
+async function vcRemindNow(btn) {
+  btn.disabled = true; btn.textContent = "檢查中…";
+  try {
+    await vcCall("pf_apiVcRemindNow", [vcMonth]);
+    const r = VC.remind || {};
+    vcDraw();
+    toast(`寄出到期提醒 ${(r.sent || []).length} 張` + ((r.noContact || []).length ? `，${r.noContact.length} 張找不到申請人聯絡方式` : "") + ((r.leave || []).length ? `，${r.leave.length} 位離職人員還有使用中的卡` : "") + "（摘要已寄給行政）");
+  } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = "立即檢查到期提醒"; }
+}
+/** 下載 Excel：卡片清單，或這個月的刷卡核對報表（含每張卡的彙總） */
+async function vcExport(kind) {
+  try { await vcLoadXlsx(); } catch (e) { return toast(e.message); }
+  const wb = XLSX.utils.book_new();
+  const cardOf = id => vcCard(id) || {};
+  if (kind === "cards") {
+    const rows = (VC.cards || []).map(c => ({"末4碼": c.last4, "卡片名稱": c.name, "持卡人": c.holder, "申請人": c.applicant, "費用歸屬": c.dept, "表單編號": c.formNo, "申請日": c.applyDate,
+      "使用期間起": c.start, "使用期間迄": c.end, "額度": Number(c.limit) || "", "狀態": c.state, "續用確認": c.renew, "續用備註": c.renewNote, "扣款廠商": c.vendor, "用途說明": c.purpose,
+      "申請人Email": c.applicantEmail || c.applicantAuto, "持卡人Email": c.holderEmail || c.holderAuto, "備註": c.note}));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "虛擬卡清單");
+    XLSX.writeFile(wb, "虛擬卡清單_" + today() + ".xlsx");
+    return;
+  }
+  const T = VC.tx || [];
+  const rows = T.map(t => { const c = cardOf(t.cardId); return {"日期": t.date, "末4碼": t.last4, "卡片名稱": c.name || "（找不到卡片）", "持卡人": c.holder || t.holder, "費用歸屬": c.dept || "",
+    "商家": t.merchant, "金額(台幣)": Number(t.amount) || 0, "幣別": t.currency, "原幣金額": t.origAmount ? Number(t.origAmount) : "", "Invoice狀態": t.invStatus || "待核對", "Invoice號碼": t.invNo,
+    "Invoice檔案數": (t.files || []).length, "報銷狀態": t.claimStatus || "未報銷", "報銷單號": t.claimNo, "報銷日期": t.claimDate, "備註": t.note,
+    "核對人": String(t.checkedBy || "").split("@")[0], "核對時間": String(t.checkedAt || "").slice(0, 10)}; });
+  const by = {};
+  T.forEach(t => { const k = t.cardId || ("?" + t.last4); const c = cardOf(t.cardId); const x = by[k] = by[k] || {"末4碼": t.last4, "卡片名稱": c.name || "（找不到卡片）", "持卡人": c.holder || t.holder, "費用歸屬": c.dept || "", "筆數": 0, "金額(台幣)": 0, "已核對Invoice": 0, "缺Invoice": 0, "已報銷": 0, "未報銷": 0};
+    x["筆數"]++; x["金額(台幣)"] += Number(t.amount) || 0; if (t.invStatus === "已核對" || t.invStatus === "不需 Invoice") x["已核對Invoice"]++; if (t.invStatus === "缺 Invoice") x["缺Invoice"]++;
+    if (t.claimStatus === "已報銷" || t.claimStatus === "不需報銷") x["已報銷"]++; else x["未報銷"]++; });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{"說明": "這個月沒有刷卡紀錄"}]), "刷卡核對明細");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(Object.values(by).length ? Object.values(by) : [{"說明": "這個月沒有刷卡紀錄"}]), "每張卡彙總");
+  XLSX.writeFile(wb, "虛擬卡核對報表_" + VC.month + ".xlsx");
+}
+
+/** 用 Slack 私訊通知申請人：可以修改訊息、補上 Slack ID */
+async function vcNotify(cardId, q) {
+  const d = document.createElement("div"); d.className = "drawer";
+  d.innerHTML = `<div class="panel" role="dialog" aria-label="通知申請人"><div class="hdr"><h2>Slack 通知申請人</h2><button class="btn small" data-x>關閉</button></div><div class="empty"><span class="spin"></span> 準備中…</div></div>`;
+  document.body.appendChild(d);
+  d.onclick = ev => { if (ev.target === d || ev.target.closest("[data-x]")) d.remove(); };
+  let P;
+  try { P = await PF.call(q ? "pf_apiVcQuarterNotifyPrep" : "pf_apiVcNotifyPrep", q ? [q, cardId] : [cardId]); } catch (e) { d.querySelector(".panel").innerHTML = `<div class="hdr"><h2>Slack 通知申請人</h2><button class="btn small" data-x>關閉</button></div><div class="banner err">${esc(e.message)}</div>`; return; }
+  const noSid = P.to.some(t => !t.slackId);
+  d.querySelector(".panel").innerHTML = `<div class="hdr"><h2>${q ? "每季使用確認：Slack 通知" : "Slack 通知申請人"}</h2><button class="btn small" data-x>關閉</button></div>
+    <div class="note">${esc(P.card.last4 + "　" + P.card.name)}${P.card.end ? "・到期 " + showDate(P.card.end) : ""}${P.card.notifiedAt ? `・上次通知 ${showDate(P.card.notifiedAt)}` : ""}</div>
+    ${P.dmReady ? "" : '<div class="banner err">還沒有設定 Slack 私訊，請先到工作台「郵件收發 › 通知設定」設定，或勾選下方「改寄 Email」。</div>'}
+    <div class="fld">收件人${P.to.length ? P.to.map((t, i) => `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-nto="${i}" ${t.email || t.slackId ? "checked" : ""} style="width:auto"> ${esc(t.name || "（沒有名字）")} <span class="chip">${esc(t.role)}</span></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><input data-nemail="${i}" type="email" value="${esc(t.email)}" placeholder="Email"><input data-nsid="${i}" value="${esc(t.slackId)}" placeholder="Slack 成員 ID（U 開頭）"></div>
+      ${t.slackId ? "" : '<div class="note" style="margin-top:4px">找不到 Slack ID：在 Slack 點對方頭像 › 「⋮」 › 「複製成員 ID」貼上，下次就會記住。</div>'}</div>`).join("") : '<div class="banner">這張卡沒有申請人或持卡人資料，請先在卡片上填寫。</div>'}</div>
+    <label class="fld">訊息內容（可以修改）<textarea id="n_text" rows="10">${esc(P.text)}</textarea></label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="n_mail" style="width:auto"${P.dmReady ? "" : " checked"}> 沒有 Slack ID 或 Slack 傳送失敗時，改寄 Email</label>
+    <div class="foot"><span class="note">${noSid ? "沒有 Slack ID 的人不會收到 Slack 訊息" : "會以 Slack 私訊送出"}</span><span class="sp"></span><button class="btn" data-x>取消</button><button class="btn primary" data-send>送出通知</button></div>`;
+  d.onclick = async ev => {
+    if (ev.target === d || ev.target.closest("[data-x]")) return d.remove();
+    const b = ev.target.closest("[data-send]"); if (!b) return;
+    const targets = P.to.map((t, i) => ({on: d.querySelector(`[data-nto="${i}"]`).checked, name: t.name, email: d.querySelector(`[data-nemail="${i}"]`).value.trim(), slackId: d.querySelector(`[data-nsid="${i}"]`).value.trim()})).filter(t => t.on);
+    if (!targets.length) return toast("請至少勾選一位收件人");
+    b.disabled = true; b.textContent = "傳送中…";
+    try {
+      let r;
+      if (q) { VCQ = await PF.call("pf_apiVcQuarterNotify", [q, cardId, targets, d.querySelector("#n_text").value, d.querySelector("#n_mail").checked]); r = VCQ.notifyResult || {done: [], failed: []}; }
+      else { await vcCall("pf_apiVcNotify", [cardId, targets, d.querySelector("#n_text").value, d.querySelector("#n_mail").checked, vcMonth]); r = VC.notifyResult || {done: [], failed: []}; }
+      vcDraw();
+      if (r.done.length && !r.failed.length) { d.remove(); toast("已送出：" + r.done.join("、")); return; }
+      b.disabled = false; b.textContent = "送出通知";
+      toast((r.done.length ? "已送出：" + r.done.join("、") + "；" : "") + "沒送出：" + r.failed.join("、"));
+    } catch (e) { toast(e.message); b.disabled = false; b.textContent = "送出通知"; }
+  };
+}
+
+/* ---------- 每季確認使用狀態 ---------- */
+const VC_Q_CHIP = {"待確認": "amber", "繼續使用": "green", "可關閉": "red", "已關閉": ""};
+function vcQAdd(q, n) { const m = q.match(/^(\d{4})-Q([1-4])$/); let y = +m[1], k = +m[2] + n; while (k > 4) { k -= 4; y++; } while (k < 1) { k += 4; y--; } return y + "-Q" + k; }
+async function vcQuarter() {
+  const body = $("#vcBody");
+  if (!VCQ || (vcQ && VCQ.quarter !== vcQ)) {
+    body.innerHTML = '<div class="empty"><span class="spin"></span> 載入中…</div>';
+    try { VCQ = await PF.call("pf_apiVcQuarter", [vcQ]); vcQ = VCQ.quarter; } catch (e) { body.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
+    if (vcTab !== "quarter") return;
+  }
+  const R0 = VCQ.rows, n = s => R0.filter(r => r.status === s).length, idle = R0.filter(r => !r.usage.n).length;
+  const list = R0.filter(r => vcF.qs === "all" || (vcF.qs === "idle" ? !r.usage.n : r.status === vcF.qs));
+  const fb = (v, l, k, cls) => `<button data-vcqs="${v}" aria-current="${vcF.qs === v}">${l} <span class="chip ${cls || ""}" style="margin-left:2px">${k}</span></button>`;
+  body.innerHTML = `<div class="toolbar" style="margin-bottom:12px"><button class="btn small" data-vcq="-1" aria-label="上一季">‹</button><b style="font-size:17px">${VCQ.quarter.replace("-", " 年 ")}</b><span class="note">（${VCQ.months.map(m => Number(m.slice(5)) + " 月").join("、")}）</span><button class="btn small" data-vcq="1" aria-label="下一季">›</button><button class="btn small" data-vcq="0">本季</button>
+      <span class="sp"></span><button class="btn small" data-vcqexp>下載季度確認表</button><button class="btn small primary" data-vcqall ${n("待確認") ? "" : "disabled"}>💬 通知所有待確認的卡</button></div>
+    <div class="note" style="margin:-4px 0 10px">每季請申請人確認卡片是否還在使用；本季沒有刷卡的卡會特別標出來，方便決定要不要關閉。標成「已關閉」時，卡片會一併設為停用。</div>
+    <div class="subtabs" style="margin-bottom:12px">${fb("all", "全部", R0.length)}${fb("待確認", "待確認", n("待確認"), "amber")}${fb("繼續使用", "繼續使用", n("繼續使用"), "green")}${fb("可關閉", "可關閉", n("可關閉"), "red")}${fb("已關閉", "已關閉", n("已關閉"))}${fb("idle", "本季沒有刷卡", idle, idle ? "amber" : "")}</div>
+    ${R0.length ? (list.length ? `<div class="tablewrap"><table style="min-width:1000px"><thead><tr><th>末 4 碼</th><th>卡片名稱</th><th>申請人／持卡人</th><th>本季刷卡</th><th>最後刷卡</th><th>確認結果</th><th>備註</th><th></th></tr></thead><tbody>
+      ${list.map(r => `<tr><td><b style="font-family:var(--mono,monospace)">${esc(r.last4)}</b></td><td>${esc(r.name)}${r.vendor ? `<div class="note">${esc(r.vendor)}</div>` : ""}</td>
+        <td>${esc(r.applicant || r.holder || "—")}${r.holder && r.holder !== r.applicant ? `<div class="note">持卡：${esc(r.holder)}</div>` : ""}</td>
+        <td>${r.usage.n ? `${r.usage.n} 筆・${vcMoney(r.usage.sum)}` : '<span class="chip amber">沒有刷卡</span>'}</td><td>${r.usage.last ? showDate(r.usage.last) : '<span class="note">—</span>'}</td>
+        <td><select data-vcqst="${esc(r.cardId)}">${VCQ.statuses.map(s => `<option${r.status === s ? " selected" : ""}>${s}</option>`).join("")}</select>${r.at && r.status !== "待確認" ? `<div class="note">${esc(String(r.by).split("@")[0])} ${esc(String(r.at).slice(5, 10).replace("-", "/"))}</div>` : ""}</td>
+        <td><input data-vcqnote="${esc(r.cardId)}" value="${esc(r.note)}" placeholder="例如：Bill 回覆繼續使用" style="width:100%;min-width:160px"></td>
+        <td style="white-space:nowrap">${r.status === "已關閉" ? "" : `<button class="btn small" data-vcqntf="${esc(r.cardId)}">💬 通知</button>`}${r.notifiedAt ? `<div class="note">已通知 ${showDate(r.notifiedAt)}</div>` : ""}</td></tr>`).join("")}
+      </tbody></table></div>` : '<div class="card"><div class="empty">這個篩選沒有資料</div></div>')
+    : '<div class="card"><div class="empty">這一季沒有需要確認的卡片</div></div>'}`;
+  body.onclick = async e => {
+    const qn = e.target.closest("[data-vcq]"); if (qn) { vcQ = qn.dataset.vcq === "0" ? "" : vcQAdd(VCQ.quarter, +qn.dataset.vcq); VCQ = null; return vcQuarter(); }
+    const f = e.target.closest("[data-vcqs]"); if (f) { vcF.qs = f.dataset.vcqs; return vcQuarter(); }
+    const nt = e.target.closest("[data-vcqntf]"); if (nt) return vcNotify(nt.dataset.vcqntf, VCQ.quarter);
+    if (e.target.closest("[data-vcqexp]")) return vcQExport();
+    const all = e.target.closest("[data-vcqall]"); if (all) return vcQNotifyAll();
+  };
+  body.querySelectorAll("[data-vcqst]").forEach(s => s.onchange = async () => {
+    s.disabled = true;
+    try { VCQ = await PF.call("pf_apiVcQuarterSave", [VCQ.quarter, s.dataset.vcqst, {status: s.value}]); if (s.value === "已關閉") await vcCall("pf_apiVcBoot", [vcMonth]); vcDraw(); toast("已更新"); } catch (e) { toast(e.message); s.disabled = false; }
+  });
+  body.querySelectorAll("[data-vcqnote]").forEach(i => i.onchange = async () => {
+    try { VCQ = await PF.call("pf_apiVcQuarterSave", [VCQ.quarter, i.dataset.vcqnote, {note: i.value}]); toast("已儲存備註"); } catch (e) { toast(e.message); }
+  });
+}
+function vcQNotifyAll() {
+  const pend = VCQ.rows.filter(r => r.status === "待確認");
+  const d = document.createElement("div"); d.className = "drawer";
+  d.innerHTML = `<div class="panel" role="dialog" aria-label="通知所有待確認的卡"><div class="hdr"><h2>通知所有待確認的卡</h2><button class="btn small" data-x>關閉</button></div>
+    <p style="margin:0">會用 Slack 私訊通知這 ${pend.length} 張卡的申請人（找不到申請人時改通知持卡人），請他們回覆是否還在使用。每個人收到的訊息會帶入自己那張卡的名稱、末 4 碼和本季刷卡情況。</p>
+    <ul class="plain" style="max-height:220px;overflow:auto">${pend.map(r => `<li><span class="t"><b>${esc(r.last4)}</b> ${esc(r.name)}</span><span class="note">${esc(r.applicant || r.holder || "")}${r.notifiedAt ? "・已通知 " + showDate(r.notifiedAt) : ""}</span></li>`).join("")}</ul>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="qa_skip" style="width:auto" checked> 這一季已經通知過的卡不要再發</label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="qa_mail" style="width:auto"> 沒有 Slack ID 時改寄 Email</label>
+    <div id="qa_res"></div>
+    <div class="foot"><span class="sp"></span><button class="btn" data-x>取消</button><button class="btn primary" data-qago>送出通知</button></div></div>`;
+  document.body.appendChild(d);
+  d.onclick = async ev => {
+    if (ev.target === d || ev.target.closest("[data-x]")) return d.remove();
+    const b = ev.target.closest("[data-qago]"); if (!b) return;
+    b.disabled = true; b.textContent = "傳送中…";
+    try {
+      VCQ = await PF.call("pf_apiVcQuarterNotifyAll", [VCQ.quarter, d.querySelector("#qa_mail").checked, d.querySelector("#qa_skip").checked]);
+      const r = VCQ.bulk || {sent: [], skipped: []};
+      vcDraw();
+      d.querySelector("#qa_res").innerHTML = `<div class="banner" style="margin-top:8px">已送出 ${r.sent.length} 張${r.skipped.length ? `，${r.skipped.length} 張沒送出：<ul class="plain" style="margin-top:6px">${r.skipped.map(x => `<li>${esc(x)}</li>`).join("")}</ul><div class="note">沒送出的可以在列表上按「💬 通知」個別處理（可以補上 Slack ID）。</div>` : "。"}</div>`;
+      b.textContent = "完成"; d.querySelector(".foot .btn").textContent = "關閉";
+    } catch (e) { toast(e.message); b.disabled = false; b.textContent = "送出通知"; }
+  };
+}
+async function vcQExport() {
+  try { await vcLoadXlsx(); } catch (e) { return toast(e.message); }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(VCQ.rows.map(r => ({"季度": VCQ.quarter, "末4碼": r.last4, "卡片名稱": r.name, "申請人": r.applicant, "持卡人": r.holder, "費用歸屬": r.dept,
+    "扣款廠商": r.vendor, "本季刷卡筆數": r.usage.n, "本季刷卡金額": Math.round(r.usage.sum), "最後刷卡日": r.usage.last, "確認結果": r.status, "備註": r.note, "通知日期": r.notifiedAt,
+    "確認人": String(r.by || "").split("@")[0], "確認時間": String(r.at || "").slice(0, 10)}))), "季度確認");
+  XLSX.writeFile(wb, "虛擬卡季度確認_" + VCQ.quarter + ".xlsx");
 }
 
 /* ================= 整合設定 ================= */
@@ -1661,12 +2111,13 @@ async function renderJourney(sec) {
   catch (e) { if (!cached) $("#jyBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; else toast("員工旅程更新失敗：" + e.message); return; }
   try { localStorage.setItem(jyKey, JSON.stringify(fresh)); } catch (e) {}
   if (view !== "journey" || !$("#jyBody")) return;
-  JY = Object.assign(fresh, JY && cached ? {hr: JY.hr, ctCount: JY.ctCount} : {});
+  JY = Object.assign(fresh, JY && cached ? {hr: JY.hr, ctCount: JY.ctCount, vcCount: JY.vcCount} : {});
   JY.rows.forEach(jyNorm);
   setup();
   jyDraw();
   if (JY.canEdit) jyHrLoad();
   jyCtCounts();
+  jyVcCounts();
   if (jyOpen) { const r = JY.rows.find(x => x.id === jyOpen); jyOpen = ""; if (r) jyDrawer(r); }
 }
 /** 行政項目全部勾完就算完成（舊資料或刪掉最後一個未完成項目時，後端狀態可能沒更新） */
@@ -1759,7 +2210,7 @@ function jyBoard() {
       const its = r.items || [], d = its.filter(i => i.done).length, late = its.filter(i => !i.done && daysLeft(jyDue(r, i), t) < 0).length;
       const nx = its.filter(i => !i.done).sort((a, b) => a.off - b.off)[0], m = jyMissing(r).length;
       return `<tr class="click${r.status === "完成" ? " jdone" : ""}" data-jy="${esc(r.id)}"><td>${jyStageChip(r.stage)}</td>
-        <td><b class="ttl">${esc(r.name)}</b>${(JY.ctCount || {})[r.id] ? ` <span class="chip violet" title="還沒移交的紙本合約">📄 紙本合約 ${JY.ctCount[r.id]}</span>` : ""}<div class="note">${esc(r.dept)}${r.title ? "・" + esc(r.title) : ""}</div></td>
+        <td><b class="ttl">${esc(r.name)}</b>${(JY.ctCount || {})[r.id] ? ` <span class="chip violet" title="還沒移交的紙本合約">📄 紙本合約 ${JY.ctCount[r.id]}</span>` : ""}${(JY.vcCount || {})[r.id] ? ` <span class="chip blue" title="使用中的虛擬卡">💳 虛擬卡 ${JY.vcCount[r.id]}</span>` : ""}<div class="note">${esc(r.dept)}${r.title ? "・" + esc(r.title) : ""}</div></td>
         <td style="white-space:nowrap">${esc(JY.base[r.stage])} ${showDate(r.date)}<div class="note">${daysLeft(r.date, t) >= 0 ? "還有 " + daysLeft(r.date, t) + " 天" : "已過 " + (-daysLeft(r.date, t)) + " 天"}</div></td>
         <td><div style="display:flex;align-items:center;gap:8px"><div class="load" style="flex:1"><i style="width:${its.length ? d / its.length * 100 : 0}%"></i></div><span class="note">${d}/${its.length}</span></div>${late ? `<span class="chip red" style="margin-top:4px">逾期 ${late}</span>` : ""}</td>
         <td>${nx ? `${esc(nx.t)}<div>${dayChip(daysLeft(jyDue(r, nx), t))} <span class="note">${esc(jyName(nx.who))}</span></div>` : '<span class="chip green">行政項目全部完成</span>'}</td>
@@ -2090,6 +2541,55 @@ document.addEventListener("click", async e => {
     toast(fn === "pf_apiJourneyHandover" ? "已登記移交" : fn === "pf_apiJourneyNoPaper" ? "已標記沒有紙本" : "已更新部門保管人");
   } catch (err) { toast(err.message); b.disabled = false; }
 });
+/* ---------- 員工旅程（離職）：使用中的虛擬卡要關閉或交接 ---------- */
+const jyVc = {};
+function jyVcHtml(r) {
+  if (!r || r.stage !== "離職") return "";
+  const v = jyVc[r.id];
+  if (v === undefined) { jyVc[r.id] = "loading"; setTimeout(() => jyVcLoad(r.id)); }
+  if (v === undefined || v === "loading") return `<div id="j_vc" data-jid="${esc(r.id)}"><div class="note"><span class="spin"></span> 讀取虛擬卡…</div></div>`;
+  if (!v || v.hidden) return `<div id="j_vc" data-jid="${esc(r.id)}"></div>`;
+  const C = v.cards || [], D = v.done || [], ed = v.canEdit;
+  const ppl = (v.people || []).filter(p => p.name && p.name !== r.name);
+  return `<div id="j_vc" data-jid="${esc(r.id)}"><div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span class="chip blue">💳 虛擬卡</span><span class="note">${C.length ? C.length + " 張使用中，要關閉或交接" : "沒有使用中的虛擬卡"}</span></div>
+    ${C.map(c => `<div style="border-bottom:1px solid var(--line);padding:8px 2px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1 1 200px"><span style="font-family:var(--mono,monospace)">${esc(c.last4)}</span>　${esc(c.name)}</b><span class="chip">${esc(c.role)}</span></div>
+      <div class="note">${c.vendor ? "扣款：" + esc(c.vendor) + "・" : ""}${c.end ? "到期 " + showDate(c.end) : ""}${c.holder ? "・持卡人 " + esc(c.holder) : ""}</div>
+      ${ed ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" data-vcact="close" data-vcid="${esc(c.id)}">已在 Commeet 關閉</button><input data-vcto="${esc(c.id)}" list="j_vcppl" placeholder="交接給（新持卡人）" style="flex:1 1 140px;padding:6px 10px;border:1px solid var(--line);border-radius:10px"><button class="btn small primary" data-vcact="transfer" data-vcid="${esc(c.id)}">交接</button><button class="btn small" data-vcact="keep" data-vcid="${esc(c.id)}">公司共用，繼續使用</button></div>` : ""}
+    </div>`).join("")}
+    ${D.length ? `<div class="note" style="margin:8px 0 4px">已處理</div><ul class="plain" style="gap:4px">${D.map(x => `<li>✅ <b>${esc(x.last4)}</b> <span class="note">${esc(x.action)}：${esc(x.detail)}</span></li>`).join("")}</ul>` : ""}
+    ${ed ? `<datalist id="j_vcppl">${ppl.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>` : ""}
+    ${!ed && C.length ? '<div class="note">需要行政正職或員工旅程「管理」權限的人處理。</div>' : ""}</div>`;
+}
+function jyVcPaint(jid) {
+  const box = document.getElementById("j_vc"); if (!box || box.dataset.jid !== jid) return;
+  const r = (JY.rows || []).find(x => x.id === jid); if (!r) return;
+  box.outerHTML = jyVcHtml(r);
+}
+async function jyVcLoad(jid) {
+  try { jyVc[jid] = await PF.call("pf_apiJourneyVcards", [jid]); } catch (e) { jyVc[jid] = {hidden: true}; }
+  jyVcPaint(jid);
+}
+async function jyVcCounts() {
+  try { JY.vcCount = await PF.call("pf_apiJourneyVcCounts"); } catch (e) { JY.vcCount = {}; return; }
+  if (view === "journey" && jyTab === "board" && $("#jyBody")) jyDraw();
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-vcact]"); if (!b) return;
+  const box = b.closest("#j_vc"); if (!box) return;
+  const jid = box.dataset.jid, cid = b.dataset.vcid, act = b.dataset.vcact;
+  let to = "";
+  if (act === "transfer") { to = (([...box.querySelectorAll("[data-vcto]")].find(x => x.dataset.vcto === cid)) || {}).value || ""; if (!to.trim()) return toast("請填寫要交接給誰"); }
+  if (act === "close" && b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "確定已關閉？"; return; }
+  b.disabled = true;
+  try {
+    jyVc[jid] = await PF.call("pf_apiJourneyVcAct", [jid, cid, act, to.trim()]);
+    JY.vcCount = JY.vcCount || {};
+    const n = (jyVc[jid].cards || []).length; if (n) JY.vcCount[jid] = n; else delete JY.vcCount[jid];
+    jyVcPaint(jid);
+    toast(act === "close" ? "已標記停用" : act === "transfer" ? "已交接" : "已記錄繼續使用");
+  } catch (err) { toast(err.message); b.disabled = false; }
+});
 function jyDrawer(r, pre) {
   const isNew = !r;
   let editing = isNew, pick = (pre && pre.emp) || null, ast = null;   // pick＝從設備資產名單選到的員工；ast＝名下設備
@@ -2152,7 +2652,7 @@ function jyDrawer(r, pre) {
         <select id="j_icat" style="padding:7px 10px;border:1px solid var(--line);border-radius:10px">${JY.cats.map(c => `<option>${esc(c)}</option>`).join("")}</select>
         <input id="j_idue" type="date" value="${esc(r.date)}" style="padding:7px 10px;border:1px solid var(--line);border-radius:10px">
         <label class="check"><input type="checkbox" id="j_iatt"> 需附件</label><button class="btn" data-jiadd>＋ 新增項目</button></div></div>` : ""}
-      ${r.stage === "離職" ? `<div>${jyCtHtml(r)}</div>` : ""}
+      ${r.stage === "離職" ? `<div>${jyCtHtml(r)}</div><div>${jyVcHtml(r)}</div>` : ""}
       <div><div class="note" style="margin-bottom:6px">處理紀錄</div><ul class="timeline">${(r.log || []).slice().reverse().slice(0, 30).map(l => `<li><b>${esc(jyName(l.by))}</b> <span class="note">${fmtAt(l.at)}</span><div class="note">${esc(l.text)}</div></li>`).join("") || '<li class="note">還沒有紀錄</li>'}</ul></div>
       <div class="foot">${JY.canEdit ? '<button class="btn danger" data-jdel>刪除這筆</button>' : ""}<span class="sp"></span><button class="btn primary" data-x>完成</button></div></div>`;
     if (!ast) loadAst();
