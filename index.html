@@ -1372,27 +1372,37 @@ async function vcQuarter() {
     try { VCQ = await PF.call("pf_apiVcQuarterSave", [VCQ.quarter, i.dataset.vcqnote, {note: i.value}]); toast("已儲存備註"); } catch (e) { toast(e.message); }
   });
 }
-function vcQNotifyAll() {
-  const pend = VCQ.rows.filter(r => r.status === "待確認");
+async function vcQNotifyAll() {
   const d = document.createElement("div"); d.className = "drawer";
-  d.innerHTML = `<div class="panel" role="dialog" aria-label="通知所有待確認的卡"><div class="hdr"><h2>通知所有待確認的卡</h2><button class="btn small" data-x>關閉</button></div>
-    <p style="margin:0">會用 Slack 私訊通知這 ${pend.length} 張卡的申請人（找不到申請人時改通知持卡人），請他們回覆是否還在使用。每個人收到的訊息會帶入自己那張卡的名稱、末 4 碼和本季刷卡情況。</p>
-    <ul class="plain" style="max-height:220px;overflow:auto">${pend.map(r => `<li><span class="t"><b>${esc(r.last4)}</b> ${esc(r.name)}</span><span class="note">${esc(r.applicant || r.holder || "")}${r.notifiedAt ? "・已通知 " + showDate(r.notifiedAt) : ""}</span></li>`).join("")}</ul>
-    <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="qa_skip" style="width:auto" checked> 這一季已經通知過的卡不要再發</label>
-    <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="qa_mail" style="width:auto"> 沒有 Slack ID 時改寄 Email</label>
-    <div id="qa_res"></div>
-    <div class="foot"><span class="sp"></span><button class="btn" data-x>取消</button><button class="btn primary" data-qago>送出通知</button></div></div>`;
+  d.innerHTML = `<div class="panel" role="dialog" aria-label="通知所有待確認的卡"><div class="hdr"><h2>通知所有待確認的卡</h2><button class="btn small" data-x>關閉</button></div><div class="empty"><span class="spin"></span> 整理收件人…</div></div>`;
   document.body.appendChild(d);
+  let skip = true, mail = false, P = null;
+  const load = async () => { P = await PF.call("pf_apiVcQuarterNotifyPlan", [VCQ.quarter, skip]); };
+  const paint = () => {
+    const nCards = P.people.reduce((a, p) => a + p.cards.length, 0), noSid = P.people.filter(p => !p.slackId);
+    d.querySelector(".panel").innerHTML = `<div class="hdr"><h2>通知所有待確認的卡</h2><button class="btn small" data-x>關閉</button></div>
+      <p style="margin:0">會用 Slack 私訊通知 <b>${P.people.length} 位</b>申請人，共 <b>${nCards} 張</b>卡。<b>同一個人的卡會合併成一則訊息</b>，列出每張卡的名稱、末 4 碼和本季刷卡情況。</p>
+      <div style="max-height:250px;overflow:auto;border:1px solid var(--line);border-radius:10px">${P.people.map(p => `<div style="padding:7px 10px;border-bottom:1px solid var(--line)"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(p.name)}</b>${p.cards.length > 1 ? `<span class="chip blue">${p.cards.length} 張合併一則</span>` : ""}${p.slackId ? "" : '<span class="chip amber">沒有 Slack ID</span>'}</div><div class="note">${esc(p.cards.join("、"))}</div></div>`).join("")}
+        ${P.noContact.length ? `<div style="padding:7px 10px"><b>找不到申請人（${P.noContact.length} 張）</b><div class="note">${esc(P.noContact.map(x => x.last4 + " " + x.name).join("、"))}</div></div>` : ""}</div>
+      ${P.sample ? `<details><summary class="note" style="cursor:pointer">看第一則訊息範例（${esc(P.people[0].name)}）</summary><pre style="white-space:pre-wrap;font:inherit;font-size:13px;background:var(--sunken);border-radius:10px;padding:10px;margin:6px 0 0">${esc(P.sample)}</pre></details>` : ""}
+      <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="qa_skip" style="width:auto"${skip ? " checked" : ""}> 這一季已經通知過的卡不要再發</label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="qa_mail" style="width:auto"${mail ? " checked" : ""}> 沒有 Slack ID 時改寄 Email${noSid.length ? `（${noSid.length} 位沒有 Slack ID）` : ""}</label>
+      <div id="qa_res"></div>
+      <div class="foot"><span class="sp"></span><button class="btn" data-x>取消</button><button class="btn primary" data-qago ${P.people.length ? "" : "disabled"}>送出 ${P.people.length} 則通知</button></div>`;
+    d.querySelector("#qa_skip").onchange = async e => { skip = e.target.checked; await load(); paint(); };
+    d.querySelector("#qa_mail").onchange = e => { mail = e.target.checked; };
+  };
+  try { await load(); paint(); } catch (e) { d.querySelector(".panel").innerHTML = `<div class="hdr"><h2>通知所有待確認的卡</h2><button class="btn small" data-x>關閉</button></div><div class="banner err">${esc(e.message)}</div>`; }
   d.onclick = async ev => {
     if (ev.target === d || ev.target.closest("[data-x]")) return d.remove();
-    const b = ev.target.closest("[data-qago]"); if (!b) return;
+    const b = ev.target.closest("[data-qago]"); if (!b || b.disabled) return;
     b.disabled = true; b.textContent = "傳送中…";
     try {
-      VCQ = await PF.call("pf_apiVcQuarterNotifyAll", [VCQ.quarter, d.querySelector("#qa_mail").checked, d.querySelector("#qa_skip").checked]);
+      VCQ = await PF.call("pf_apiVcQuarterNotifyAll", [VCQ.quarter, mail, skip]);
       const r = VCQ.bulk || {sent: [], skipped: []};
       vcDraw();
-      d.querySelector("#qa_res").innerHTML = `<div class="banner" style="margin-top:8px">已送出 ${r.sent.length} 張${r.skipped.length ? `，${r.skipped.length} 張沒送出：<ul class="plain" style="margin-top:6px">${r.skipped.map(x => `<li>${esc(x)}</li>`).join("")}</ul><div class="note">沒送出的可以在列表上按「💬 通知」個別處理（可以補上 Slack ID）。</div>` : "。"}</div>`;
-      b.textContent = "完成"; d.querySelector(".foot .btn").textContent = "關閉";
+      d.querySelector("#qa_res").innerHTML = `<div class="banner" style="margin-top:8px">已送出 ${r.sent.length} 則訊息${r.skipped.length ? `，${r.skipped.length} 筆沒送出：<ul class="plain" style="margin-top:6px">${r.skipped.map(x => `<li>${esc(x)}</li>`).join("")}</ul><div class="note">沒送出的可以在列表上按「💬 通知」個別處理（可以補上 Slack ID）。</div>` : "。"}</div>`;
+      b.textContent = "完成";
     } catch (e) { toast(e.message); b.disabled = false; b.textContent = "送出通知"; }
   };
 }
