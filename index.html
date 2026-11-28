@@ -1169,23 +1169,28 @@ const VC_FIELDS = {
     ["applyDate", "申請日", /申請日/], ["start", "使用期間起（或整段使用期間）", /使用期間起|使用期間|開始|起始|生效|start/i], ["end", "使用期間迄", /使用期間迄|結束|到期|截止|end/i],
     ["limit", "卡片額度", /額度|限額|limit/i], ["status", "卡片狀態", /commeet.*狀態|卡片狀態|狀態|status/i], ["freq", "使用頻率", /使用頻率|頻率/],
     ["budget", "所屬預算", /預算|budget/i], ["note", "備註", /待確認|備註|note/i]],
-  tx: [["date", "交易日期", /交易日|消費日|日期|date/i, true], ["last4", "卡號末 4 碼", /末.?4|卡號|card/i, true], ["amount", "金額（台幣）", /台幣|入帳金額|新臺幣|新台幣|twd|金額|amount/i, true],
-    ["merchant", "商家／摘要", /商家|商店|特店|摘要|消費明細|merchant|description/i], ["currency", "幣別", /幣別|currency/i], ["origAmount", "原幣金額", /原幣|外幣|original/i],
-    ["holder", "持卡人", /持卡人|holder/i], ["auth", "授權碼", /授權碼|auth/i], ["desc", "說明／備註", /用途|備註|說明|memo|note/i]],
+  tx: [["date", "交易日期", [/交易日期|交易日|消費日/, /日期|date/i], true], ["last4", "卡號末 4 碼", [/末.?4|卡號|card/i], true],
+    ["amount", "金額（台幣）", [/金額.*本幣|本幣.*金額|台幣金額|新[臺台]幣|入帳金額/, /台幣|twd/i, /金額|amount/i], true],
+    ["merchant", "商家／摘要", [/商店|商家|特店|merchant/i, /摘要|消費明細|description/i]], ["time", "交易時間（有的話）", [/交易時間|時間/]],
+    ["currency", "幣別（原幣）", [/幣別.*原幣|原幣.*幣別/, /幣別|currency/i]], ["origAmount", "原幣金額", [/金額.*原幣|原幣.*金額|原幣金額/, /外幣金額|original/i]],
+    ["holder", "持卡人／使用人", [/持卡人|使用人|holder/i]], ["auth", "交易 ID／授權碼", [/交易\s*id|交易序號|授權碼|auth/i]],
+    ["claim", "請款／報銷狀態", [/請款狀態|報銷狀態/]], ["claimNo", "報銷表單編號", [/表單編號|報銷單號/]], ["dept", "費用歸屬", [/費用歸屬/]],
+    ["result", "交易結果", [/交易結果/]], ["desc", "說明／備註", [/用途|備註|說明|memo|note/i]]],
   claims: [["formNo", "報銷單號", /單號|表單編號|編號|form/i], ["date", "消費日期", /消費日|交易日|發票日|單據日|日期|date/i, true], ["amount", "金額（台幣）", /台幣|新臺幣|金額|amount/i, true],
-    ["status", "報銷狀態（有的話）", /狀態|status/i],
+    ["status", "報銷狀態（有的話）", [/請款狀態|報銷狀態/, /狀態|status/i]],
     ["last4", "卡號末 4 碼（有的話）", /末.?4|卡號|card/i], ["applicant", "申請人", /申請人|報銷人|員工|applicant/i], ["desc", "說明", /說明|用途|摘要|項目|備註|memo/i]]
 };
+const vcRes = f => Array.isArray(f[2]) ? f[2] : [f[2]];
 function vcLoadXlsx() {
   if (window.XLSX) return Promise.resolve();
   return new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = () => no(new Error("無法載入讀取 Excel 的工具，請檢查網路")); document.head.appendChild(s); });
 }
-function vcImport(kind) {
+function vcImport(kind, preFile) {
   const F = VC_FIELDS[kind];
   const d = document.createElement("div"); d.className = "drawer";
   const ttl = {cards: "匯入卡片報表", tx: "匯入刷卡明細", claims: "匯入報銷明細"}[kind];
   const tip = {cards: "從 Commeet 下載虛擬卡申請報表（Excel 或 CSV）。同一張卡（表單編號＋末 4 碼相同）會更新資料，不會重複新增；平台上手填的用途說明、備註、Email 不會被蓋掉。",
-    tx: "從 Commeet 或銀行下載刷卡明細（Excel 或 CSV）。重複的交易會自動略過，並依末 4 碼和日期對應到卡片。",
+    tx: "從 Commeet 下載「交易管理報表」（Excel 或 CSV）直接匯入。會依末 4 碼和日期對應到卡片，並一起帶入請款／報銷狀態；交易失敗的不匯入。之後每個月再匯入一次，重複的交易會略過，報銷狀態有變（例如待簽核 → 已核准）會自動更新。",
     claims: "從 Commeet 下載報銷明細（Excel 或 CSV）。系統會用「金額相同、日期相差 20 天內」（有卡號時再比對末 4 碼）找到對應的刷卡，標成「已報銷」並記下報銷單號；重複匯入不會重複計算。"}[kind];
   d.innerHTML = `<div class="panel" role="dialog" aria-label="匯入"><div class="hdr"><h2>${ttl}</h2><button class="btn small" data-x>關閉</button></div>
     <p class="note" style="margin:0">${tip}</p>
@@ -1208,8 +1213,9 @@ function vcImport(kind) {
     d.querySelector("[data-vcrun]").textContent = ok && m.length ? `匯入 ${m.length} 筆` : "匯入";
     d.querySelectorAll("[data-map]").forEach(s => s.onchange = () => { map[s.dataset.map] = Number(s.value); paint(); });
   };
-  d.querySelector("#vi_file").onchange = async ev => {
-    const file = ev.target.files[0]; if (!file) return;
+  let lastFile = null;
+  const onFile = async file => {
+    if (!file) return; lastFile = file;
     d.querySelector("#vi_body").innerHTML = '<div class="empty"><span class="spin"></span> 讀取中…</div>';
     try {
       await vcLoadXlsx();
@@ -1219,7 +1225,7 @@ function vcImport(kind) {
       wb.SheetNames.forEach(n => {
         const A = XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: false, defval: "", dateNF: "yyyy-mm-dd"});
         for (let i = 0; i < Math.min(15, A.length); i++) {
-          const score = F.filter(([, , re]) => A[i].some(c => re.test(String(c)))).length;
+          const score = F.filter(f => A[i].some(c => vcRes(f).some(re => re.test(String(c))))).length;
           if (!best || score > best.score || (score === best.score && A.length > best.A.length)) best = {A, i, score};
         }
       });
@@ -1228,12 +1234,19 @@ function vcImport(kind) {
       rows = best.A.slice(best.i + 1).filter(r => r.some(c => String(c).trim() !== ""));
       map = {};
       const used = new Set();
-      F.forEach(([k, , re]) => { const i = head.findIndex((h, j) => !used.has(j) && re.test(h)); map[k] = i; if (i >= 0) used.add(i); });
+      F.forEach(f => { const [k] = f; let i = -1;
+        for (const re of vcRes(f)) { i = head.findIndex((h, j) => !used.has(j) && re.test(h) && !(k === "amount" && /原幣|請款/.test(h)) && !(k === "currency" && /金額/.test(h))); if (i >= 0) break; }
+        map[k] = i; if (i >= 0) used.add(i); });
+      // 選錯匯入方式的提醒：報銷明細裡放的是 Commeet「交易管理報表」
+      if (kind === "claims" && head.some(h => /交易結果|商店名稱/.test(h))) d.querySelector("#vi_body").insertAdjacentHTML("beforebegin", '<div class="banner" id="vi_hint" style="margin-top:8px">這份看起來是 Commeet 的「交易管理報表」，請改用「<b>匯入刷卡明細</b>」：會一次匯入刷卡紀錄和報銷狀態。<button class="btn small primary" data-vcswitch style="margin-left:8px">改用刷卡明細匯入</button></div>');
       paint();
     } catch (e) { d.querySelector("#vi_body").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
   };
+  d.querySelector("#vi_file").onchange = ev => onFile(ev.target.files[0]);
+  if (preFile) setTimeout(() => onFile(preFile));
   d.onclick = async ev => {
     if (ev.target === d || ev.target.closest("[data-x]")) return d.remove();
+    if (ev.target.closest("[data-vcswitch]")) { d.remove(); return vcImport("tx", lastFile); }
     const g = ev.target.closest("[data-vcrun]");
     if (g && !g.disabled) {
       g.disabled = true; g.textContent = "匯入中…";
@@ -1243,7 +1256,7 @@ function vcImport(kind) {
         d.remove(); vcTab = kind === "cards" ? "cards" : "tx"; if (kind === "claims") vcF.inv = "all"; vcDraw();
         if (kind === "claims") { vcClaimResult(r); return; }
         toast(kind === "cards" ? `新增 ${r.added} 張、更新 ${r.updated} 張、沒變動 ${r.same} 張` + (r.skipped ? `、略過 ${r.skipped} 列` : "")
-          : `新增 ${r.added} 筆` + (r.dup ? `、重複略過 ${r.dup} 筆` : "") + (r.noCard ? `、${r.noCard} 筆找不到卡片` : "") + (r.skipped ? `、資料不完整略過 ${r.skipped} 列` : ""));
+          : `新增 ${r.added} 筆` + (r.updated ? `、更新報銷狀態 ${r.updated} 筆` : "") + (r.dup ? `、重複略過 ${r.dup} 筆` : "") + (r.failed ? `、交易失敗不匯入 ${r.failed} 筆` : "") + (r.noCard ? `、${r.noCard} 筆找不到卡片` : "") + (r.skipped ? `、資料不完整略過 ${r.skipped} 列` : ""));
       } catch (e) { toast(e.message); g.disabled = false; g.textContent = "匯入"; }
     }
   };
