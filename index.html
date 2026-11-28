@@ -1490,11 +1490,19 @@ const BS_CHIP = {"報價中": "", "待付款": "amber", "已付款待發票": "v
   "待老闆確認": "amber", "老闆已確認": "blue", "已下單": "teal", "已寄出": "teal", "已送達": "green", "不送": "", "待決定": "amber", "已回禮": "green", "不需回禮": ""};
 const bsPerson = id => (BS.t.people || []).find(p => p.id === id) || {name: "（已刪除）"};
 const bsOccs = () => [...new Set((BS.t.gifts || []).map(g => g.occasion).filter(Boolean))].sort().reverse();
+const bsEvery = f => Number(f.every) || (f.cycle === "yearly" ? 12 : 1);
+const BS_EVERY = {1: "每月", 2: "每 2 個月", 3: "每季", 4: "每 4 個月", 6: "每半年", 12: "每年", 24: "每 2 年"};
+const bsCycleLabel = f => { const n = bsEvery(f); return (BS_EVERY[n] || `每 ${n} 個月`) + (n > 1 ? `（${f.month} 月起）` : "") + ` ${f.day} 日`; };
+/** 下次付款日：從起始月份開始，每隔 every 個月一次 */
 function bsFixedNext(f, t) {
-  const [y, m] = t.split("-").map(Number), d = Number(f.day) || 1, pad2 = n => String(n).padStart(2, "0");
+  const n = bsEvery(f), d = Number(f.day) || 1, pad2 = x => String(x).padStart(2, "0");
+  const [ty, tm] = t.split("-").map(Number), start = n > 1 ? (Number(f.month) || tm) : tm;
   const mk = (yy, mm) => { const last = new Date(yy, mm, 0).getDate(); return yy + "-" + pad2(mm) + "-" + pad2(Math.min(d, last)); };
-  if (f.cycle === "yearly") { const mo = Number(f.month) || 1; let s = mk(y, mo); if (s < t) s = mk(y + 1, mo); return s; }
-  let s = mk(y, m); if (s < t) s = m === 12 ? mk(y + 1, 1) : mk(y, m + 1); return s;
+  let idx = ty * 12 + (tm - 1);
+  const off = ((idx - (ty * 12 + start - 1)) % n + n) % n;
+  if (off) idx += n - off;
+  for (let k = 0; k < 3; k++, idx += n) { const s = mk(Math.floor(idx / 12), idx % 12 + 1); if (s >= t) return s; }
+  return mk(Math.floor(idx / 12), idx % 12 + 1);
 }
 async function renderBoss(sec) {
   sec.innerHTML = `<div class="toolbar"><h2>老闆專區</h2><span class="note">老闆的費用、罰單、送禮和收禮</span><span class="sp"></span></div>
@@ -1551,7 +1559,7 @@ function bsExp() {
       <td style="text-align:right;white-space:nowrap">${bsMoney(x.twd)}${x.cur && x.cur !== "NTD" && x.orig ? `<div class="note">${esc(x.cur)} ${Number(x.orig).toLocaleString("en-US")}</div>` : ""}</td><td>${esc(x.acct || "—")}</td><td><span class="chip ${BS_CHIP[x.status]}">${esc(x.status)}</span></td>
       <td class="note">${["quote", "paid", "invoice"].map((k, i) => (has(k) ? "✓ " : "– ") + ["報價單", "水單", "發票"][i]).join("　")}</td></tr>`; }).join("")}</tbody></table></div>` : '<div class="card"><div class="empty">沒有符合的付款紀錄</div></div>'}
     <div class="card"><div class="toolbar" style="margin-bottom:6px"><h3 style="margin:0;font-size:15px">固定費用</h3><span class="note">每月或每年固定要付的</span><span class="sp"></span><button class="btn small" data-bsnew="fixed">＋ 新增固定費用</button></div>
-      ${fx.length ? `<ul class="plain">${fx.map(f => `<li class="click" data-bsrow="fixed:${esc(f.id)}" style="cursor:pointer${f.active ? "" : ";opacity:.5"}"><span class="t">${esc(f.name)} <span class="note">${f.cycle === "yearly" ? `每年 ${f.month} 月 ${f.day} 日` : `每月 ${f.day} 日`}${f.acct ? "・" + esc(f.acct) : ""}</span></span><span>${bsMoney(f.amount)}</span> <span class="chip blue">下次 ${showDate(bsFixedNext(f, t))}</span></li>`).join("")}</ul>` : '<div class="note">還沒有固定費用</div>'}</div>`;
+      ${fx.length ? `<ul class="plain">${fx.map(f => `<li class="click" data-bsrow="fixed:${esc(f.id)}" style="cursor:pointer${f.active ? "" : ";opacity:.5"}"><span class="t">${esc(f.name)} <span class="note">${esc(bsCycleLabel(f))}${f.acct ? "・" + esc(f.acct) : ""}</span></span><span>${bsMoney(f.amount)}</span> <span class="chip blue">下次 ${showDate(bsFixedNext(f, t))}</span></li>`).join("")}</ul>` : '<div class="note">還沒有固定費用</div>'}</div>`;
   bsBindList();
   $("#bsBody").querySelectorAll("[data-bsf]").forEach(b => b.onclick = () => { bsExpF = b.dataset.bsf; bsExp(); });
 }
@@ -1638,7 +1646,7 @@ function bsBindList() {
 }
 const BS_FORM = {
   exp: [["due", "預計付款日", "date"], ["cat", "類別", "sel:expCats"], ["payee", "收款對象 *", "text", "例如 馬禮遜美國學校"], ["acct", "出款帳戶", "text", "例如 Sam 中信"], ["cur", "幣別", "sel:NTD,USD,EUR,JPY,CHF,CAD,SGD,MYR"], ["orig", "原幣金額", "num"], ["twd", "台幣金額", "num", "台幣付款可以不填"], ["status", "狀態", "st"], ["note", "說明", "area"], ["lock", "🔒 機密（金額只有完整權限的人看得到）", "check"]],
-  fixed: [["name", "項目 *", "text", "例如 房貸（台北）"], ["cycle", "週期", "sel:monthly=每月,yearly=每年"], ["month", "月份（每年的才要填）", "num"], ["day", "日期（幾號）", "num"], ["amount", "金額", "num"], ["acct", "出款帳戶", "text"], ["note", "備註", "area"], ["active", "還在付款", "check"]],
+  fixed: [["name", "項目 *", "text", "例如 房貸（台北）"], ["every", "週期", "sel:1=每月,2=每 2 個月,3=每季（每 3 個月）,6=每半年,12=每年,0=自訂：每幾個月…"], ["everyN", "自訂：每幾個月付一次", "num", "例如 4"], ["month", "從幾月開始（每月的不用填）", "sel:=—,1=1 月,2=2 月,3=3 月,4=4 月,5=5 月,6=6 月,7=7 月,8=8 月,9=9 月,10=10 月,11=11 月,12=12 月"], ["day", "日期（幾號）", "num"], ["amount", "金額", "num"], ["acct", "出款帳戶", "text"], ["note", "備註", "area"], ["active", "還在付款", "check"]],
   fines: [["date", "違規日 *", "date"], ["no", "罰單編號", "text", "例如 A12K30158"], ["plate", "車號", "text", "例如 BXR-2215"], ["amount", "金額", "num"], ["what", "違規事項", "text", "例如 超速 20 公里內"], ["where", "地點", "text"], ["due", "繳費期限", "date"], ["driver", "駕駛人", "text", "還不知道可以先空著"], ["status", "狀態", "st"], ["note", "備註", "area"]],
   people: [["name", "收禮人 *", "text"], ["company", "公司", "text"], ["title", "職稱", "text"], ["relation", "關係", "text", "例如 投資人、顧問、家人"], ["phone", "電話", "text"], ["address", "寄送地址", "text"], ["memo", "備註（喜好、忌口、注意事項）", "area"]],
   recv: [["date", "收到日期 *", "date"], ["from", "送禮人 *", "text"], ["company", "公司", "text"], ["what", "收到什麼", "text"], ["occasion", "節日", "text", "例如 2026 中秋"], ["back", "回禮", "st"], ["backNote", "回禮內容／備註", "text"]],
@@ -1657,7 +1665,7 @@ function bsField(t, [k, label, type, ph], v) {
 }
 function bsEdit(t, row) {
   const isNew = !row;
-  const v = row ? Object.assign({}, row) : ({exp: {status: "報價中", cur: "NTD", cat: "其他"}, fixed: {cycle: "monthly", day: 5, active: "1"}, fines: {status: "待確認駕駛"}, recv: {back: "待決定", date: BS.today}, gifts: {occasion: bsOcc, status: "待老闆確認"}}[t] || {});
+  const v = row ? Object.assign({}, row, t === "fixed" ? (() => { const n = bsEvery(row); return [1, 2, 3, 6, 12].includes(n) ? {every: String(n)} : {every: "0", everyN: String(n)}; })() : {}) : ({exp: {status: "報價中", cur: "NTD", cat: "其他"}, fixed: {every: "1", day: 5, active: "1"}, fines: {status: "待確認駕駛"}, recv: {back: "待決定", date: BS.today}, gifts: {occasion: bsOcc, status: "待老闆確認"}}[t] || {});
   const d = document.createElement("div"); d.className = "drawer";
   const filesHtml = r => !BS_KINDS[t] ? "" : isNew ? '<div class="note">儲存後就可以上傳附件</div>' : `<div><div class="note" style="margin-bottom:6px">附件（上傳後自動命名，存到雲端硬碟「老闆專區」）</div>
       <ul class="plain">${(r.files || []).map(f => `<li><span class="t"><button class="btn link" data-bfo="${esc(f.id)}">📄 ${esc(f.name)}</button></span><button class="btn small danger" data-bfd="${esc(f.id)}">刪除</button></li>`).join("") || '<li class="note">還沒有附件</li>'}</ul>
@@ -1679,11 +1687,18 @@ function bsEdit(t, row) {
       ${form}${filesHtml(v)}
       ${t === "fines" && !isNew && BS.role === "full" && !v.expId ? '<button class="btn" data-bstoexp style="width:fit-content">轉成老闆費用</button>' : ""}
       <div class="foot">${isNew ? "" : '<button class="btn danger" data-bsdel>刪除</button>'}<span class="sp"></span><button class="btn" data-x>取消</button><button class="btn primary" data-bssave>${isNew ? "新增" : "儲存"}</button></div></div>`;
+    if (t === "fixed") {   // 週期選「自訂」才顯示月數；每月的不用選起始月份
+      const ev = d.querySelector('[data-bk="every"]'), nf = d.querySelector('[data-bk="everyN"]').closest("label"), mf = d.querySelector('[data-bk="month"]').closest("label");
+      const sh = () => { nf.style.display = ev.value === "0" ? "" : "none"; mf.style.display = ev.value === "1" ? "none" : ""; };
+      ev.onchange = sh; sh();
+    }
     const ps = d.querySelector('[data-bk="personId"]'), np = d.querySelector("#bsNewP");
     if (ps && np) ps.onchange = () => { np.style.display = ps.value ? "none" : "grid"; };
     d.querySelectorAll("[data-bup]").forEach(inp => inp.onchange = () => upload(inp.files[0], inp.dataset.bup));
   };
-  const read = () => { const o = {id: v.id}; d.querySelectorAll("[data-bk]").forEach(el => o[el.dataset.bk] = el.type === "checkbox" ? (el.checked ? "1" : "") : el.value); return o; };
+  const read = () => { const o = {id: v.id}; d.querySelectorAll("[data-bk]").forEach(el => o[el.dataset.bk] = el.type === "checkbox" ? (el.checked ? "1" : "") : el.value);
+    if (t === "fixed" && o.every === "0") { o.every = o.everyN; if (!(Number(o.everyN) >= 1)) throw new Error("請填寫每幾個月付一次"); }
+    return o; };
   const sync = saved => { const L = BS.t[t] = BS.t[t] || []; const i = L.findIndex(x => x.id === saved.id); if (i >= 0) L[i] = saved; else L.push(saved); Object.assign(v, saved); };
   const readB64 = f => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = () => rej(new Error("讀取檔案失敗")); fr.readAsDataURL(f); });
   async function upload(f, kind) {
