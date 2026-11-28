@@ -478,10 +478,11 @@ const MODULES = [
   {id: "vendors", name: "廠商資訊", show: p => p.work !== "—"},
   {id: "mail", name: "郵件收發", show: p => p.work !== "—"},
   {id: "contracts", name: "合約管理系統", show: p => p.contracts !== "—"},
-  {id: "docs", name: "函文", hidden: true, show: p => p.docs !== "—"},
+  {id: "docs", name: "公文收發", show: p => p.docs !== "—"},
   {id: "legal", name: "法務期限", hidden: true, show: p => p.legal !== "—"},
   {id: "journey", name: "員工旅程", show: p => !!p.journey && p.journey !== "—"},
   {id: "vcard", name: "虛擬卡", show: p => p.isAdmin || p.work === "正職"},
+  {id: "boss", name: "老闆專區", show: p => !!p.boss},
   {id: "info", name: "行政資料", show: p => p.isAdmin || (ME && ME.info > 0)},
   {id: "assets", name: "資產管理系統", show: p => p.assets !== "—"},
   {id: "settings", name: "權限設定", show: p => p.isAdmin},
@@ -568,9 +569,10 @@ function loadInteg() {
   }).catch(() => {});
 }
 
-const NAV_GROUPS = [["總覽", ["home"]], ["工作台", ["@todo", "work", "pt", "sop"]], ["行政作業", ["mail", "journey", "vcard", "vendors", "info"]], ["已整合系統", ["@booking", "assets", "contracts", "@software", "@fixedfee", "@*"]], ["系統", ["settings", "notify", "integrations"]]];
+const NAV_GROUPS = [["總覽", ["home"]], ["工作台", ["@todo", "work", "pt", "sop"]], ["行政作業", ["mail", "journey", "vcard", "docs", "boss", "vendors", "info"]], ["已整合系統", ["@booking", "assets", "contracts", "@software", "@fixedfee", "@*"]], ["系統", ["settings", "notify", "integrations"]]];
 const SVG_I = {"home": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/><path d=\"M10 21v-6h4v6\"/></svg>", "work": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\"/><path d=\"m8 12 3 3 5-6\"/></svg>", "pt": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>", "sop": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z\"/><path d=\"M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z\"/></svg>", "mail": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 12h-6l-2 3h-4l-2-3H2\"/><path d=\"M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z\"/></svg>", "journey": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15.5 8.5-2 5-5 2 2-5z\"/></svg>", "assets": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"11\" rx=\"2\"/><path d=\"M2 20h20\"/></svg>", "vendors": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9l1.5-5h15L21 9\"/><path d=\"M4 9v11h16V9\"/><path d=\"M9 20v-6h6v6\"/></svg>", "contracts": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M8 13h8M8 17h5\"/></svg>", "docs": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m3 7 9 6 9-6\"/></svg>", "legal": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v18M7 21h10M5 7h14\"/><path d=\"m5 7-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z\"/></svg>", "info": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>", "settings": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1\"/><circle cx=\"15\" cy=\"6\" r=\"2\"/><circle cx=\"9\" cy=\"12\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/></svg>", "warn": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3 2 20h20z\"/><path d=\"M12 10v4M12 17v.5\"/></svg>"};
 const NAV_ICON = Object.assign({}, SVG_I, {
+  boss: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v12H4z"/><path d="M9 8V5h6v3M4 13h16"/></svg>',
   vcard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg>',
@@ -652,7 +654,7 @@ function route() {
   if (isFrame) return showFrame(id);
   const sec = document.createElement("section");
   main.appendChild(sec);
-  ({home: renderHome, legal: renderLegal, docs: renderDocs, journey: renderJourney, info: renderInfo, settings: renderSettings, notify: renderNotify, integrations: renderInteg, monthly: renderMonthly, vcard: renderVcard})[id](sec);
+  ({home: renderHome, legal: renderLegal, docs: renderDocs, journey: renderJourney, info: renderInfo, settings: renderSettings, notify: renderNotify, integrations: renderInteg, monthly: renderMonthly, vcard: renderVcard, boss: renderBoss})[id](sec);
 }
 
 function showFrame(id) {
@@ -1480,6 +1482,252 @@ async function vcRenew(oldId, preselect) {
   };
 }
 
+/* ================= 老闆專區：費用、罰單、送禮、收禮 ================= */
+let BS = null, bsTab = "overview", bsExpF = "", bsOcc = "";
+const bsMoney = n => n === "" || n == null ? "—" : "NT$" + Math.round(Number(n) || 0).toLocaleString("en-US");
+const BS_KINDS = {exp: [["quote", "報價單"], ["paid", "匯款水單"], ["invoice", "發票"]], fines: [["", "罰單"], ["receipt", "繳費收據"]], gifts: [["ship", "寄件單"], ["sign", "簽收照片"], ["", "其他"]], recv: [["", "照片／附件"]]};
+const BS_CHIP = {"報價中": "", "待付款": "amber", "已付款待發票": "violet", "已結案": "green", "待確認駕駛": "amber", "歸責申請中": "violet", "待繳費": "red", "已繳費": "green",
+  "待老闆確認": "amber", "老闆已確認": "blue", "已下單": "teal", "已寄出": "teal", "已送達": "green", "不送": "", "待決定": "amber", "已回禮": "green", "不需回禮": ""};
+const bsPerson = id => (BS.t.people || []).find(p => p.id === id) || {name: "（已刪除）"};
+const bsOccs = () => [...new Set((BS.t.gifts || []).map(g => g.occasion).filter(Boolean))].sort().reverse();
+function bsFixedNext(f, t) {
+  const [y, m] = t.split("-").map(Number), d = Number(f.day) || 1, pad2 = n => String(n).padStart(2, "0");
+  const mk = (yy, mm) => { const last = new Date(yy, mm, 0).getDate(); return yy + "-" + pad2(mm) + "-" + pad2(Math.min(d, last)); };
+  if (f.cycle === "yearly") { const mo = Number(f.month) || 1; let s = mk(y, mo); if (s < t) s = mk(y + 1, mo); return s; }
+  let s = mk(y, m); if (s < t) s = m === 12 ? mk(y + 1, 1) : mk(y, m + 1); return s;
+}
+async function renderBoss(sec) {
+  sec.innerHTML = `<div class="toolbar"><h2>老闆專區</h2><span class="note">老闆的費用、罰單、送禮和收禮</span><span class="sp"></span></div>
+    <div class="subtabs" id="bsTabs"></div><div id="bsBody"><div class="empty"><span class="spin"></span> 載入中…</div></div>`;
+  try { BS = await PF.call("pf_apiBossBoot"); } catch (e) { $("#bsBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
+  if (view !== "boss") return;
+  bsOcc = bsOcc || bsOccs()[0] || "";
+  bsDraw();
+}
+function bsDraw() {
+  const full = BS.role === "full";
+  const tabs = [["overview", "總覽"], full && ["exp", "費用紀錄"], ["fines", "罰單"], ["gifts", "送禮名單"], ["recv", "收禮紀錄"], ["boxes", "禮盒紀錄"], full && ["access", "權限"]].filter(Boolean);
+  if (!tabs.some(([k]) => k === bsTab)) bsTab = "overview";
+  $("#bsTabs").innerHTML = tabs.map(([k, n]) => `<button data-bst="${k}" aria-current="${bsTab === k}">${n}</button>`).join("");
+  $("#bsTabs").onclick = e => { const b = e.target.closest("[data-bst]"); if (b) { bsTab = b.dataset.bst; bsDraw(); } };
+  ({overview: bsOverview, exp: bsExp, fines: bsFines, gifts: bsGifts, recv: bsRecv, boxes: bsBoxes, access: bsAccess})[bsTab]();
+}
+function bsGo(tab, f) { bsTab = tab; if (tab === "exp") bsExpF = f || ""; bsDraw(); }
+
+/* ---------- 總覽 ---------- */
+function bsOverview() {
+  const t = BS.today, full = BS.role === "full", E = BS.t.exp || [], F = BS.t.fines || [], G = BS.t.gifts || [], R = BS.t.recv || [];
+  const pend = E.filter(x => x.status === "待付款" || x.status === "報價中"), noInv = E.filter(x => x.status === "已付款待發票");
+  const fineOpen = F.filter(f => f.status !== "已繳費"), occ = bsOccs()[0] || "", toConfirm = G.filter(g => g.occasion === occ && g.status === "待老闆確認"), backTodo = R.filter(r => r.back === "待決定");
+  const kpi = (go, ic, val, label, sub, red) => `<button class="kpi" data-bsgo="${go}"><span class="ic">${ic}</span><b class="${red ? "red" : ""}">${val}</b><span>${label}${sub ? `<br><span class="note">${sub}</span>` : ""}</span></button>`;
+  const soon = [];
+  if (full) {
+    E.filter(x => x.status !== "已結案" && x.due && daysLeft(x.due, t) <= 14).forEach(x => soon.push([x.due, `<span class="chip ${BS_CHIP[x.status]}">${esc(x.status)}</span>`, esc(x.payee) + (x.lock ? " 🔒" : ""), "exp", x.id]));
+    (BS.t.fixed || []).filter(f => f.active).forEach(f => { const n = bsFixedNext(f, t); if (daysLeft(n, t) <= 14) soon.push([n, '<span class="chip blue">固定費用</span>', esc(f.name) + "　" + bsMoney(f.amount), "fixed", f.id]); });
+  }
+  fineOpen.forEach(f => soon.push([f.due || "9999", `<span class="chip ${BS_CHIP[f.status]}">${esc(f.status)}</span>`, `罰單 ${esc(f.plate)} ${esc(f.what)}`, "fines", f.id]));
+  backTodo.forEach(r => soon.push([r.date, '<span class="chip amber">待決定回禮</span>', `${esc(r.from)} 送的 ${esc(r.what)}`, "recv", r.id]));
+  soon.sort((a, b) => a[0].localeCompare(b[0]));
+  $("#bsBody").innerHTML = `<div class="kpis">
+    ${full ? kpi("exp:待付款", "💰", bsMoney(pend.reduce((a, x) => a + (Number(x.twd) || 0), 0)), "待付款／報價中", pend.length + " 筆") + kpi("exp:已付款待發票", "🧾", noInv.length + " 筆", "已付款、還沒收到發票", "") : ""}
+    ${kpi("fines", "🚗", fineOpen.length + " 張", "待處理罰單", "", fineOpen.some(f => f.due && daysLeft(f.due, t) <= 7))}
+    ${kpi("gifts", "🎁", toConfirm.length + " 人", occ ? occ + " 待老闆確認" : "送禮名單", "")}
+    ${kpi("recv", "📦", backTodo.length + " 份", "收禮還沒決定回禮", "")}</div>
+    <div class="card"><h3 style="margin:0 0 8px;font-size:15px">近期要處理</h3>${soon.length ? `<ul class="plain">${soon.slice(0, 15).map(s => `<li class="click" data-bsopen="${s[3]}:${esc(s[4])}" style="cursor:pointer"><span class="t">${s[1]} ${s[2]}</span><span class="note">${s[0] === "9999" ? "" : showDate(s[0])}</span></li>`).join("")}</ul>` : '<div class="note">目前沒有要處理的事</div>'}</div>`;
+  $("#bsBody").onclick = e => {
+    const g = e.target.closest("[data-bsgo]"); if (g) { const [tab, f] = g.dataset.bsgo.split(":"); return bsGo(tab, f); }
+    const o = e.target.closest("[data-bsopen]"); if (o) { const [t2, id] = o.dataset.bsopen.split(":"); const row = (BS.t[t2] || []).find(x => x.id === id); if (row) bsEdit(t2, row); }
+  };
+}
+
+/* ---------- 費用紀錄 ---------- */
+function bsExp() {
+  const t = BS.today, E = (BS.t.exp || []).slice().sort((a, b) => String(b.due).localeCompare(String(a.due)));
+  const L = E.filter(x => !bsExpF || x.status === bsExpF);
+  const fx = (BS.t.fixed || []).slice().sort((a, b) => bsFixedNext(a, t).localeCompare(bsFixedNext(b, t)));
+  $("#bsBody").innerHTML = `<div class="toolbar" style="margin-bottom:10px"><div class="subtabs" style="margin:0">${["", ...BS.statuses.exp].map(s => `<button data-bsf="${s}" aria-current="${bsExpF === s}">${s || "全部"} <span class="chip" style="margin-left:2px">${s ? E.filter(x => x.status === s).length : E.length}</span></button>`).join("")}</div><span class="sp"></span><button class="btn primary" data-bsnew="exp">＋ 新增付款</button></div>
+    ${L.length ? `<div class="tablewrap"><table style="min-width:900px"><thead><tr><th>預計付款日</th><th>類別</th><th>收款對象</th><th style="text-align:right">金額</th><th>出款帳戶</th><th>狀態</th><th>報價單／水單／發票</th></tr></thead><tbody>
+    ${L.map(x => { const has = k => (x.files || []).some(f => f.kind === k); return `<tr class="click" data-bsrow="exp:${esc(x.id)}"><td style="white-space:nowrap">${showDate(x.due)}${x.status !== "已結案" && x.due && daysLeft(x.due, t) >= 0 && daysLeft(x.due, t) <= 7 ? " " + dayChip(daysLeft(x.due, t)) : ""}</td><td>${esc(x.cat)}</td><td>${esc(x.payee)}${x.lock ? ' <span title="機密">🔒</span>' : ""}${x.note ? `<div class="note">${esc(x.note)}</div>` : ""}</td>
+      <td style="text-align:right;white-space:nowrap">${bsMoney(x.twd)}${x.cur && x.cur !== "NTD" && x.orig ? `<div class="note">${esc(x.cur)} ${Number(x.orig).toLocaleString("en-US")}</div>` : ""}</td><td>${esc(x.acct || "—")}</td><td><span class="chip ${BS_CHIP[x.status]}">${esc(x.status)}</span></td>
+      <td class="note">${["quote", "paid", "invoice"].map((k, i) => (has(k) ? "✓ " : "– ") + ["報價單", "水單", "發票"][i]).join("　")}</td></tr>`; }).join("")}</tbody></table></div>` : '<div class="card"><div class="empty">沒有符合的付款紀錄</div></div>'}
+    <div class="card"><div class="toolbar" style="margin-bottom:6px"><h3 style="margin:0;font-size:15px">固定費用</h3><span class="note">每月或每年固定要付的</span><span class="sp"></span><button class="btn small" data-bsnew="fixed">＋ 新增固定費用</button></div>
+      ${fx.length ? `<ul class="plain">${fx.map(f => `<li class="click" data-bsrow="fixed:${esc(f.id)}" style="cursor:pointer${f.active ? "" : ";opacity:.5"}"><span class="t">${esc(f.name)} <span class="note">${f.cycle === "yearly" ? `每年 ${f.month} 月 ${f.day} 日` : `每月 ${f.day} 日`}${f.acct ? "・" + esc(f.acct) : ""}</span></span><span>${bsMoney(f.amount)}</span> <span class="chip blue">下次 ${showDate(bsFixedNext(f, t))}</span></li>`).join("")}</ul>` : '<div class="note">還沒有固定費用</div>'}</div>`;
+  bsBindList();
+  $("#bsBody").querySelectorAll("[data-bsf]").forEach(b => b.onclick = () => { bsExpF = b.dataset.bsf; bsExp(); });
+}
+/* ---------- 罰單 ---------- */
+function bsFines() {
+  const t = BS.today, F = (BS.t.fines || []).slice().sort((a, b) => (a.status === "已繳費") - (b.status === "已繳費") || String(a.due || "9").localeCompare(String(b.due || "9")));
+  $("#bsBody").innerHTML = `<div class="toolbar" style="margin-bottom:10px"><span class="note">流程：${BS.statuses.fines.join(" → ")}</span><span class="sp"></span><button class="btn primary" data-bsnew="fines">＋ 登記罰單</button></div>
+    ${F.length ? `<div class="tablewrap"><table style="min-width:900px"><thead><tr><th>違規日</th><th>罰單編號</th><th>車號</th><th>違規事項／地點</th><th style="text-align:right">金額</th><th>繳費期限</th><th>駕駛人</th><th>狀態</th><th>附件</th></tr></thead><tbody>
+    ${F.map(f => `<tr class="click" data-bsrow="fines:${esc(f.id)}"><td style="white-space:nowrap">${showDate(f.date)}</td><td>${esc(f.no || "—")}</td><td>${esc(f.plate || "—")}</td><td>${esc(f.what)}${f.where ? `<div class="note">${esc(f.where)}</div>` : ""}</td><td style="text-align:right">${bsMoney(f.amount)}</td>
+      <td style="white-space:nowrap">${f.due ? showDate(f.due) + (f.status !== "已繳費" ? " " + dayChip(daysLeft(f.due, t)) : "") : "—"}</td><td>${f.driver ? esc(f.driver) : '<span class="chip amber">未確認</span>'}</td><td><span class="chip ${BS_CHIP[f.status]}">${esc(f.status)}</span>${f.expId ? '<div class="note">已轉費用</div>' : ""}</td><td>${(f.files || []).length ? "📎 " + f.files.length : '<span class="note">—</span>'}</td></tr>`).join("")}</tbody></table></div>` : '<div class="card"><div class="empty">還沒有罰單。收到罰單時按「登記罰單」，罰單照片可以直接上傳。</div></div>'}`;
+  bsBindList();
+}
+/* ---------- 送禮名單 ---------- */
+function bsGifts() {
+  const occs = bsOccs(); if (!occs.includes(bsOcc)) bsOcc = occs[0] || "";
+  const G = (BS.t.gifts || []).filter(g => g.occasion === bsOcc), S = BS.statuses.gifts, active = G.filter(g => g.status !== "不送");
+  const cnt = s => active.filter(g => S.indexOf(g.status) >= S.indexOf(s)).length;
+  $("#bsBody").innerHTML = `<div class="toolbar" style="margin-bottom:10px"><select id="bsOccSel" style="font-size:15px">${occs.map(o => `<option${o === bsOcc ? " selected" : ""}>${esc(o)}</option>`).join("")}<option value="__new">＋ 新的節日…</option></select>
+      <span class="sp"></span>${occs.length ? '<button class="btn" data-bscopy>從其他節日複製名單</button><button class="btn" data-bsconfirm>產生給老闆確認的名單</button>' : ""}<button class="btn primary" data-bsgift>＋ 新增收禮人</button></div>
+    ${bsOcc ? `<div class="kpis">${["老闆已確認", "已下單", "已寄出", "已送達"].map(s => `<div class="kpi"><span class="ic">🎁</span><b>${cnt(s)}／${active.length}</b><span>${s}</span></div>`).join("")}</div>
+    ${G.length ? `<div class="tablewrap"><table style="min-width:860px"><thead><tr><th>收禮人</th><th>公司／職稱</th><th>關係</th><th>禮盒</th><th style="text-align:right">金額</th><th>狀態</th><th>往年</th><th>附件</th></tr></thead><tbody>
+    ${G.map(g => { const p = bsPerson(g.personId), past = (BS.t.gifts || []).filter(x => x.personId === g.personId && x.occasion !== g.occasion).length;
+      return `<tr class="click" data-bsrow="gifts:${esc(g.id)}"><td><b class="ttl">${esc(p.name)}</b></td><td>${esc([p.company, p.title].filter(Boolean).join(" "))}</td><td>${p.relation ? `<span class="chip">${esc(p.relation)}</span>` : ""}</td><td>${g.box ? esc(g.box) : '<span class="note">還沒選</span>'}</td><td style="text-align:right">${g.amount ? bsMoney(g.amount) : "—"}</td><td><span class="chip ${BS_CHIP[g.status]}">${esc(g.status)}</span></td><td>${past ? past + " 次" : '<span class="chip blue">第一次</span>'}</td><td>${(g.files || []).length ? "📎 " + g.files.length : ""}</td></tr>`; }).join("")}</tbody></table></div>` : '<div class="card"><div class="empty">這個節日還沒有名單，按「新增收禮人」或「從其他節日複製名單」</div></div>'}`
+    : '<div class="card"><div class="empty">還沒有任何送禮名單。按右上角「新增收禮人」，第一次會請你輸入節日名稱，例如「2027 春節」。</div></div>'}`;
+  bsBindList();
+  const sel = $("#bsOccSel"); if (sel) sel.onchange = () => { if (sel.value === "__new") { const v = (prompt("新的節日名稱（例如 2027 春節）") || "").trim(); if (v) bsOcc = v; bsGifts(); return; } bsOcc = sel.value; bsGifts(); };
+  const cp = $("#bsBody [data-bscopy]"); if (cp) cp.onclick = async () => {
+    const from = prompt("要從哪個節日複製名單？\n" + occs.join("、"), occs.find(o => o !== bsOcc) || occs[0]); if (!from) return;
+    const to = prompt("複製到哪個節日？", bsOcc && bsOcc !== from ? bsOcc : ""); if (!to) return;
+    try { const r = await PF.call("pf_apiBossCopyOccasion", [from.trim(), to.trim()]); BS = await PF.call("pf_apiBossBoot"); bsOcc = to.trim(); bsGifts(); toast(`已複製 ${r.added} 人到 ${bsOcc}`); } catch (e) { toast(e.message); }
+  };
+  const cf = $("#bsBody [data-bsconfirm]"); if (cf) cf.onclick = () => bsConfirmList();
+  const ng = $("#bsBody [data-bsgift]"); if (ng) ng.onclick = () => { if (!bsOcc) { const v = (prompt("節日名稱（例如 2027 春節）") || "").trim(); if (!v) return; bsOcc = v; } bsEdit("gifts", null); };
+}
+/** 給老闆確認的名單：開一頁可以列印的清單 */
+function bsConfirmList() {
+  const G = (BS.t.gifts || []).filter(g => g.occasion === bsOcc && g.status !== "不送");
+  const rows = G.map((g, i) => { const p = bsPerson(g.personId); return `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc([p.company, p.title].filter(Boolean).join(" "))}</td><td>${esc(p.relation || "")}</td><td>${esc(g.box || "")}</td><td style="text-align:right">${g.amount ? bsMoney(g.amount) : ""}</td><td>${g.status === "待老闆確認" ? "□ 送　□ 不送" : esc(g.status)}</td></tr>`; }).join("");
+  const total = G.reduce((a, g) => a + (Number(g.amount) || 0), 0);
+  const w = window.open("", "_blank"); if (!w) return toast("瀏覽器擋住了新視窗，請允許彈出視窗");
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(bsOcc)} 送禮名單（請老闆確認）</title><style>body{font:14px/1.6 "Noto Sans TC",sans-serif;padding:24px;color:#111}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:6px 8px;text-align:left}th{background:#f2f2f2}h1{font-size:20px}</style>
+    <h1>${esc(bsOcc)} 送禮名單（請老闆確認）</h1><p>共 ${G.length} 人，預估金額 ${bsMoney(total)}。整理日期：${esc(BS.today)}</p>
+    <table><thead><tr><th>#</th><th>收禮人</th><th>公司／職稱</th><th>關係</th><th>禮盒</th><th>金額</th><th>確認</th></tr></thead><tbody>${rows}</tbody></table><p style="margin-top:24px">老闆簽名：＿＿＿＿＿＿＿＿　日期：＿＿＿＿</p><script>setTimeout(()=>print(),300)<\/script>`);
+  w.document.close();
+}
+/* ---------- 收禮、禮盒 ---------- */
+function bsRecv() {
+  const R = (BS.t.recv || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  $("#bsBody").innerHTML = `<div class="toolbar" style="margin-bottom:10px"><span class="note">老闆收到的禮，記下來才知道要不要回禮、明年要不要列入送禮名單</span><span class="sp"></span><button class="btn primary" data-bsnew="recv">＋ 登記收禮</button></div>
+    ${R.length ? `<div class="tablewrap"><table style="min-width:760px"><thead><tr><th>收到日期</th><th>送禮人</th><th>收到什麼</th><th>節日</th><th>回禮</th><th>附件</th></tr></thead><tbody>
+    ${R.map(r => `<tr class="click" data-bsrow="recv:${esc(r.id)}"><td>${showDate(r.date)}</td><td>${esc(r.from)}${r.company ? `<div class="note">${esc(r.company)}</div>` : ""}</td><td>${esc(r.what)}</td><td>${esc(r.occasion || "—")}</td><td><span class="chip ${BS_CHIP[r.back]}">${esc(r.back)}</span>${r.backNote ? `<div class="note">${esc(r.backNote)}</div>` : ""}</td><td>${(r.files || []).length ? "📎 " + r.files.length : ""}</td></tr>`).join("")}</tbody></table></div>` : '<div class="card"><div class="empty">還沒有收禮紀錄</div></div>'}`;
+  bsBindList();
+}
+function bsBoxes() {
+  const B = BS.t.boxes || [], G = BS.t.gifts || [];
+  $("#bsBody").innerHTML = `<div class="toolbar" style="margin-bottom:10px"><span class="note">送過的禮盒，下次選禮時可以參考價格和評價</span><span class="sp"></span><button class="btn primary" data-bsnew="boxes">＋ 新增禮盒</button></div>
+    ${B.length ? `<div class="grid g3">${B.map(b => { const used = {}; G.filter(g => g.box === b.name && g.status !== "不送").forEach(g => used[g.occasion] = (used[g.occasion] || 0) + 1);
+      return `<div class="card click" data-bsrow="boxes:${esc(b.id)}" style="cursor:pointer;margin:0"><b>${esc(b.name)}</b><div class="note">${esc(b.vendor || "")}${b.price ? "・" + bsMoney(b.price) + "／份" : ""}</div><div style="margin:6px 0">${Object.keys(used).map(o => `<span class="chip teal">${esc(o)}（${used[o]} 份）</span>`).join(" ") || '<span class="note">還沒送過</span>'}</div><div class="note">${esc(b.note || "")}</div></div>`; }).join("")}</div>` : '<div class="card"><div class="empty">還沒有禮盒紀錄</div></div>'}`;
+  bsBindList();
+}
+/* ---------- 權限 ---------- */
+function bsAccess() {
+  const a = BS.access || {full: [], helper: []};
+  $("#bsBody").innerHTML = `<div class="card"><h3 style="margin:0 0 6px;font-size:15px">誰可以用老闆專區</h3>
+    <p class="note" style="margin:0 0 10px">完整權限：全部都看得到，包含費用紀錄和固定費用。協助：罰單、送禮名單、收禮紀錄、禮盒紀錄（看不到費用）。<br>完整權限名單還是空的時候，所有平台管理員都有完整權限。</p>
+    <label class="fld">完整權限（Email，用逗號或換行分開）<textarea id="bsAFull" rows="3" placeholder="例如 eva.chang@swag.live">${esc((a.full || []).join("\n"))}</textarea></label>
+    <label class="fld">協助（Email）<textarea id="bsAHelp" rows="3" placeholder="例如 harumi.hu@swag.live">${esc((a.helper || []).join("\n"))}</textarea></label>
+    ${(BS.people || []).length ? `<div class="note">平台成員：${(BS.people || []).map(p => `<button class="btn link" data-bsadd="${esc(p.email)}">${esc(p.name)}</button>`).join("、")}（點名字加到「協助」）</div>` : ""}
+    <div class="foot"><span class="sp"></span><button class="btn primary" data-bsacc>儲存</button></div></div>`;
+  $("#bsBody").onclick = async e => {
+    const ad = e.target.closest("[data-bsadd]"); if (ad) { const ta = $("#bsAHelp"); if (!ta.value.includes(ad.dataset.bsadd)) ta.value = (ta.value.trim() + "\n" + ad.dataset.bsadd).trim(); return; }
+    const b = e.target.closest("[data-bsacc]"); if (!b) return;
+    b.disabled = true;
+    try { BS.access = await PF.call("pf_apiBossAccess", [{full: $("#bsAFull").value, helper: $("#bsAHelp").value}]); toast("已儲存"); bsAccess(); } catch (err) { toast(err.message); b.disabled = false; }
+  };
+}
+
+/* ---------- 共用：列表點擊、編輯視窗、附件 ---------- */
+function bsBindList() {
+  $("#bsBody").onclick = e => {
+    const n = e.target.closest("[data-bsnew]"); if (n) return bsEdit(n.dataset.bsnew, null);
+    const r = e.target.closest("[data-bsrow]"); if (r) { const [t, id] = r.dataset.bsrow.split(":"); const row = (BS.t[t] || []).find(x => x.id === id); if (row) bsEdit(t, row); }
+  };
+}
+const BS_FORM = {
+  exp: [["due", "預計付款日", "date"], ["cat", "類別", "sel:expCats"], ["payee", "收款對象 *", "text", "例如 馬禮遜美國學校"], ["acct", "出款帳戶", "text", "例如 Sam 中信"], ["cur", "幣別", "sel:NTD,USD,EUR,JPY,CHF,CAD,SGD,MYR"], ["orig", "原幣金額", "num"], ["twd", "台幣金額", "num", "台幣付款可以不填"], ["status", "狀態", "st"], ["note", "說明", "area"], ["lock", "🔒 機密（金額只有完整權限的人看得到）", "check"]],
+  fixed: [["name", "項目 *", "text", "例如 房貸（台北）"], ["cycle", "週期", "sel:monthly=每月,yearly=每年"], ["month", "月份（每年的才要填）", "num"], ["day", "日期（幾號）", "num"], ["amount", "金額", "num"], ["acct", "出款帳戶", "text"], ["note", "備註", "area"], ["active", "還在付款", "check"]],
+  fines: [["date", "違規日 *", "date"], ["no", "罰單編號", "text", "例如 A12K30158"], ["plate", "車號", "text", "例如 BXR-2215"], ["amount", "金額", "num"], ["what", "違規事項", "text", "例如 超速 20 公里內"], ["where", "地點", "text"], ["due", "繳費期限", "date"], ["driver", "駕駛人", "text", "還不知道可以先空著"], ["status", "狀態", "st"], ["note", "備註", "area"]],
+  people: [["name", "收禮人 *", "text"], ["company", "公司", "text"], ["title", "職稱", "text"], ["relation", "關係", "text", "例如 投資人、顧問、家人"], ["phone", "電話", "text"], ["address", "寄送地址", "text"], ["memo", "備註（喜好、忌口、注意事項）", "area"]],
+  recv: [["date", "收到日期 *", "date"], ["from", "送禮人 *", "text"], ["company", "公司", "text"], ["what", "收到什麼", "text"], ["occasion", "節日", "text", "例如 2026 中秋"], ["back", "回禮", "st"], ["backNote", "回禮內容／備註", "text"]],
+  boxes: [["name", "禮盒名稱 *", "text"], ["vendor", "廠商", "text"], ["price", "單價", "num"], ["note", "評價、訂購注意事項", "area"]]
+};
+const BS_TITLE = {exp: "付款", fixed: "固定費用", fines: "罰單", people: "收禮人", gifts: "送禮", recv: "收禮", boxes: "禮盒"};
+function bsField(t, [k, label, type, ph], v) {
+  const val = v[k] == null ? "" : v[k];
+  if (type === "check") return `<label class="fld" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-bk="${k}" style="width:auto"${val ? " checked" : ""}> ${label}</label>`;
+  if (type === "area") return `<label class="fld">${label}<textarea data-bk="${k}" rows="2">${esc(val)}</textarea></label>`;
+  if (type === "st" || type.startsWith("sel:")) {
+    const opts = type === "st" ? BS.statuses[t] : type === "sel:expCats" ? BS.expCats : type.slice(4).split(",");
+    return `<label class="fld">${label}<select data-bk="${k}">${opts.map(o => { const [ov, ol] = o.split("="); return `<option value="${esc(ov)}"${String(val) === ov ? " selected" : ""}>${esc(ol || ov)}</option>`; }).join("")}</select></label>`;
+  }
+  return `<label class="fld">${label}<input data-bk="${k}" type="${type === "num" ? "text" : type}" ${type === "num" ? 'inputmode="decimal"' : ""} value="${esc(val)}" placeholder="${esc(ph || "")}"></label>`;
+}
+function bsEdit(t, row) {
+  const isNew = !row;
+  const v = row ? Object.assign({}, row) : ({exp: {status: "報價中", cur: "NTD", cat: "其他"}, fixed: {cycle: "monthly", day: 5, active: "1"}, fines: {status: "待確認駕駛"}, recv: {back: "待決定", date: BS.today}, gifts: {occasion: bsOcc, status: "待老闆確認"}}[t] || {});
+  const d = document.createElement("div"); d.className = "drawer";
+  const filesHtml = r => !BS_KINDS[t] ? "" : isNew ? '<div class="note">儲存後就可以上傳附件</div>' : `<div><div class="note" style="margin-bottom:6px">附件（上傳後自動命名，存到雲端硬碟「老闆專區」）</div>
+      <ul class="plain">${(r.files || []).map(f => `<li><span class="t"><button class="btn link" data-bfo="${esc(f.id)}">📄 ${esc(f.name)}</button></span><button class="btn small danger" data-bfd="${esc(f.id)}">刪除</button></li>`).join("") || '<li class="note">還沒有附件</li>'}</ul>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${BS_KINDS[t].map(([k, n]) => `<label class="btn small" style="cursor:pointer">📎 ${n}<input type="file" hidden data-bup="${k}"></label>`).join("")}<span class="note" id="bsUpMsg"></span></div></div>`;
+  const paint = () => {
+    let form = "";
+    if (t === "gifts") {
+      const P = BS.t.people || [], p = v.personId ? bsPerson(v.personId) : null, hist = (BS.t.gifts || []).filter(g => g.personId === v.personId && g.id !== v.id).sort((a, b) => String(b.occasion).localeCompare(String(a.occasion)));
+      form = `${isNew ? `<label class="fld">收禮人<select data-bk="personId"><option value="">＋ 新的收禮人（填下方資料）</option>${P.slice().sort((a, b) => a.name.localeCompare(b.name, "zh-Hant")).map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.company ? "（" + esc(x.company) + "）" : ""}</option>`).join("")}</select></label>
+          <div id="bsNewP" class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px">${BS_FORM.people.slice(0, 6).map(f => bsField("people", f, {}).replace(/data-bk="/g, 'data-bp="')).join("")}</div>`
+        : `<div class="card" style="margin:0"><b style="font-size:16px">${esc(p.name)}</b> <span class="note">${esc([p.company, p.title, p.relation].filter(Boolean).join("・"))}</span><div class="note">${esc(p.address || "")}${p.phone ? "・" + esc(p.phone) : ""}</div>${p.memo ? `<div class="note">備註：${esc(p.memo)}</div>` : ""}<button class="btn small" data-bseditp style="margin-top:6px">編輯收禮人資料</button></div>`}
+        <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px">
+          <label class="fld">節日<input data-bk="occasion" value="${esc(v.occasion || "")}"></label>${bsField("gifts", ["status", "狀態", "st"], v)}
+          <label class="fld">禮盒<input data-bk="box" list="bsBoxList" value="${esc(v.box || "")}"><datalist id="bsBoxList">${(BS.t.boxes || []).map(b => `<option value="${esc(b.name)}">`).join("")}</datalist></label>${bsField("gifts", ["amount", "金額", "num"], v)}</div>
+        ${bsField("gifts", ["note", "備註", "area"], v)}
+        ${!isNew ? `<div><div class="note" style="margin-bottom:4px">往年送過</div>${hist.length ? `<ul class="plain">${hist.map(h => `<li><span class="t">${esc(h.occasion)}　${esc(h.box || "—")}</span><span class="note">${h.amount ? bsMoney(h.amount) : ""}</span> <span class="chip ${BS_CHIP[h.status]}">${esc(h.status)}</span></li>`).join("")}</ul>` : '<div class="note">第一次送</div>'}</div>` : ""}`;
+    } else form = `<div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px">${BS_FORM[t].filter(f => f[2] !== "area" && f[2] !== "check").map(f => bsField(t, f, v)).join("")}</div>${BS_FORM[t].filter(f => f[2] === "area" || f[2] === "check").map(f => bsField(t, f, v)).join("")}`;
+    d.innerHTML = `<div class="panel" role="dialog" aria-label="${BS_TITLE[t]}"><div class="hdr"><h2>${isNew ? "新增" + BS_TITLE[t] : BS_TITLE[t]}</h2><button class="btn small" data-x>關閉</button></div>
+      ${form}${filesHtml(v)}
+      ${t === "fines" && !isNew && BS.role === "full" && !v.expId ? '<button class="btn" data-bstoexp style="width:fit-content">轉成老闆費用</button>' : ""}
+      <div class="foot">${isNew ? "" : '<button class="btn danger" data-bsdel>刪除</button>'}<span class="sp"></span><button class="btn" data-x>取消</button><button class="btn primary" data-bssave>${isNew ? "新增" : "儲存"}</button></div></div>`;
+    const ps = d.querySelector('[data-bk="personId"]'), np = d.querySelector("#bsNewP");
+    if (ps && np) ps.onchange = () => { np.style.display = ps.value ? "none" : "grid"; };
+    d.querySelectorAll("[data-bup]").forEach(inp => inp.onchange = () => upload(inp.files[0], inp.dataset.bup));
+  };
+  const read = () => { const o = {id: v.id}; d.querySelectorAll("[data-bk]").forEach(el => o[el.dataset.bk] = el.type === "checkbox" ? (el.checked ? "1" : "") : el.value); return o; };
+  const sync = saved => { const L = BS.t[t] = BS.t[t] || []; const i = L.findIndex(x => x.id === saved.id); if (i >= 0) L[i] = saved; else L.push(saved); Object.assign(v, saved); };
+  const readB64 = f => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = () => rej(new Error("讀取檔案失敗")); fr.readAsDataURL(f); });
+  async function upload(f, kind) {
+    if (!f) return; if (f.size > 20 * 1048576) return toast("檔案超過 20MB");
+    const msg = d.querySelector("#bsUpMsg"); if (msg) msg.innerHTML = '<span class="spin"></span> 上傳中…';
+    try { sync(await PF.call("pf_apiBossAttach", [t, v.id, {name: f.name, mime: f.type, b64: await readB64(f), kind}])); paint(); bsDraw(); toast("已上傳"); } catch (e) { toast(e.message); if (msg) msg.textContent = ""; }
+  }
+  paint();
+  document.body.appendChild(d);
+  d.addEventListener("click", async e => {
+    if (e.target === d || e.target.closest("[data-x]")) return d.remove();
+    if (e.target.closest("[data-bseditp]")) { d.remove(); return bsEdit("people", bsPerson(v.personId)); }
+    const fo = e.target.closest("[data-bfo]");
+    if (fo) {
+      const w = window.open("", "_blank");
+      try { const f = await PF.call("pf_apiBossFile", [t, fo.dataset.bfo]); const bin = atob(f.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([u8], {type: f.mime || "application/octet-stream"})); if (w) w.location.href = url; else window.open(url, "_blank"); } catch (err) { if (w) w.close(); toast(err.message); }
+      return;
+    }
+    const fd = e.target.closest("[data-bfd]");
+    if (fd) { if (fd.dataset.sure !== "1") { fd.dataset.sure = "1"; fd.textContent = "確定刪除？"; return; } try { sync(await PF.call("pf_apiBossDetach", [t, v.id, fd.dataset.bfd])); paint(); bsDraw(); } catch (err) { toast(err.message); } return; }
+    if (e.target.closest("[data-bstoexp]")) { try { const x = await PF.call("pf_apiBossFineToExp", [v.id]); BS = await PF.call("pf_apiBossBoot"); toast("已建立費用紀錄"); d.remove(); bsDraw(); bsEdit("exp", (BS.t.exp || []).find(y => y.id === x.id)); } catch (err) { toast(err.message); } return; }
+    const del = e.target.closest("[data-bsdel]");
+    if (del) { if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "再按一次確認刪除"; return; } try { await PF.call("pf_apiBossRemove", [t, v.id]); BS.t[t] = BS.t[t].filter(x => x.id !== v.id); d.remove(); bsDraw(); toast("已刪除"); } catch (err) { toast(err.message); } return; }
+    const sv = e.target.closest("[data-bssave]");
+    if (sv) {
+      sv.disabled = true;
+      try {
+        const o = read();
+        if (t === "gifts" && !o.personId) {   // 新的收禮人：先建立收禮人
+          const po = {}; d.querySelectorAll("[data-bp]").forEach(el => po[el.dataset.bp] = el.value);
+          if (!String(po.name || "").trim()) { sv.disabled = false; return toast("請選擇或填寫收禮人"); }
+          const p = await PF.call("pf_apiBossSave", ["people", po]); (BS.t.people = BS.t.people || []).push(p); o.personId = p.id;
+        }
+        const saved = await PF.call("pf_apiBossSave", [t, o]); sync(saved);
+        if (t === "gifts") bsOcc = saved.occasion;
+        toast(isNew ? "已新增" + (BS_KINDS[t] ? "，可以上傳附件了" : "") : "已儲存");
+        bsDraw();
+        if (isNew && BS_KINDS[t]) { d.remove(); bsEdit(t, saved); } else d.remove();
+      } catch (err) { toast(err.message); sv.disabled = false; }
+    }
+  });
+}
+
 /* ================= 整合設定 ================= */
 const ROLE_OPTS = [["ft", "正職"], ["pt", "PT"]];
 let IG = null;
@@ -1802,13 +2050,15 @@ const ST_CHIP = {"待處理": "amber", "處理中": "blue", "已回覆": "green"
 const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
 const fmtAt = iso => { if (!iso) return ""; const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 async function renderDocs(sec) {
-  sec.innerHTML = `<div class="toolbar"><h2>函文</h2><span class="note" id="dcCount"></span><span class="sp"></span><button class="btn" id="dcIn" hidden>＋ 收文登記</button><button class="btn primary" id="dcOut" hidden>＋ 發文登記</button></div>
+  sec.innerHTML = `<div class="toolbar"><h2>公文收發</h2><span class="note" id="dcCount"></span><span class="sp"></span><button class="btn" id="dcIn" hidden>＋ 收文登記</button><button class="btn primary" id="dcOut" hidden>＋ 發文登記</button></div>
+    <div class="kpis" id="dcKpis"></div>
     <div class="filters">
-      <input id="dcQ" type="search" placeholder="搜尋編號、主旨、單位、字號" value="${esc(dcFilter.q)}">
+      <input id="dcQ" type="search" placeholder="搜尋編號、主旨、單位、字號、相關人員" value="${esc(dcFilter.q)}">
       <select id="dcDir"><option value="">收文＋發文</option><option>收文</option><option>發文</option></select>
       <select id="dcStatus"><option value="open">未結案</option><option value="due">有回覆期限</option><option value="all">全部狀態</option></select>
       <select id="dcCat"><option value="">全部類別</option></select>
       <select id="dcOwner"><option value="">全部承辦人</option><option value="me">我承辦的</option></select>
+      <select id="dcTarget"><option value="">全部相關對象</option><option>公司</option><option>員工</option><option>主播</option><option>其他</option></select>
     </div>
     <div id="dcBody"><div class="empty"><span class="spin"></span> 載入中…</div></div>`;
   try { DC = await PF.call("pf_apiDocs"); } catch (e) { $("#dcBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
@@ -1816,25 +2066,34 @@ async function renderDocs(sec) {
   $("#dcIn").hidden = $("#dcOut").hidden = !DC.canEdit;
   $("#dcStatus").innerHTML += DC.statuses.map(x => `<option>${esc(x)}</option>`).join("");
   $("#dcCat").innerHTML += DC.cats.map(c => `<option>${esc(c)}</option>`).join("");
-  $("#dcDir").value = dcFilter.dir; $("#dcStatus").value = dcFilter.status; $("#dcCat").value = dcFilter.cat; $("#dcOwner").value = dcFilter.owner;
-  ["dcQ", "dcDir", "dcStatus", "dcCat", "dcOwner"].forEach(id => $("#" + id).addEventListener("input", () => {
-    dcFilter = {q: $("#dcQ").value, dir: $("#dcDir").value, status: $("#dcStatus").value, cat: $("#dcCat").value, owner: $("#dcOwner").value}; docTable();
+  $("#dcDir").value = dcFilter.dir; $("#dcStatus").value = dcFilter.status; $("#dcCat").value = dcFilter.cat; $("#dcOwner").value = dcFilter.owner; $("#dcTarget").value = dcFilter.target || "";
+  ["dcQ", "dcDir", "dcStatus", "dcCat", "dcOwner", "dcTarget"].forEach(id => $("#" + id).addEventListener("input", () => {
+    dcFilter = {q: $("#dcQ").value, dir: $("#dcDir").value, status: $("#dcStatus").value, cat: $("#dcCat").value, owner: $("#dcOwner").value, target: $("#dcTarget").value, kpi: ""}; docTable();
   }));
+  // 上方狀態卡：點一下就篩選出那些公文，再點一次取消
+  $("#dcKpis").onclick = e => { const b = e.target.closest("[data-dck]"); if (!b) return; dcFilter.kpi = dcFilter.kpi === b.dataset.dck ? "" : b.dataset.dck; docTable(); };
   $("#dcIn").onclick = () => docDrawer(null, "收文");
   $("#dcOut").onclick = () => docDrawer(null, "發文");
   docTable();
   if (docOpen) { const r = DC.rows.find(x => x.id === docOpen); docOpen = ""; if (r) docDrawer(r); }
 }
+const DC_KPI = {
+  open: ["處理中", r => !DC.closed.includes(r.status), "📂"],
+  soon: ["7 天內要回覆", (r, t) => r.replyBy && !DC.closed.includes(r.status) && daysLeft(r.replyBy, t) <= 7, "⏰"],
+  inM: ["本月收文", (r, t) => r.dir === "收文" && String(r.date).slice(0, 7) === t.slice(0, 7), "📥"],
+  outM: ["本月發文", (r, t) => r.dir === "發文" && String(r.date).slice(0, 7) === t.slice(0, 7), "📤"]};
 const docReplies = r => DC.rows.filter(x => x.replyTo === r.id).sort((a, b) => String(a.no).localeCompare(String(b.no)));
 const shortCo = c => String(c || "").replace(/(股份)?有限公司$/, "").replace(/[,\s]*(Co\.?,?\s*)?(Limited|Ltd\.?|Inc\.?|Corp\.?)$/i, "").trim();
-/** 跟後端同一套命名：日期+收文/發文_公司簡稱-單位_字號 */
-function docFileName(v, orig, n) {
-  const m = String(orig || "").match(/\.([A-Za-z0-9]{1,6})$/), ext = m ? "." + m[1].toLowerCase() : "";
+/** 跟後端同一套命名：收文／主動發文＝日期_機關_字號_相關人員或事項；回覆＝來文檔名_回覆＋回覆日 */
+function docBaseName(v) {
   const clean = x => String(x || "").replace(/[\\/:*?"<>|\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
-  const who = [clean(shortCo(v.company)), clean(v.party)].filter(Boolean).join("-");
-  let base = [String(v.date || "").replace(/-/g, "") + (v.dir || ""), who, clean(v.refNo)].filter(Boolean).join("_").slice(0, 150);
-  if (!base) base = clean(String(orig || "附件").replace(/\.[^.]*$/, "")) || "附件";
-  return base + (n > 0 ? "_" + (n + 1) : "") + ext;
+  if (v.replyTo) { const o = (DC.rows || []).find(x => x.id === v.replyTo); if (o) return docBaseName(o) + "_回覆" + String(v.date || "").replace(/-/g, ""); }
+  return [String(v.date || "").replace(/-/g, ""), clean(v.party), clean(v.refNo), clean(v.person) || clean(v.subject).slice(0, 30)].filter(Boolean).join("_");
+}
+function docFileName(v, orig, n, kind) {
+  const m = String(orig || "").match(/\.([A-Za-z0-9]{1,6})$/), ext = m ? "." + m[1].toLowerCase() : "";
+  const base = docBaseName(v) || "附件";
+  return base + (kind === "receipt" ? "_掛號收執聯" : (n > 0 ? "_" + (n + 1) : "")) + ext;
 }
 const rocDate = d => { if (!d) return ""; const [y, m, dd] = d.split("-").map(Number); return `${y - 1911}年${m}月${dd}日`; };
 const dcName = e => { if (!e) return "未指定"; const p = (DC.people || []).find(x => x.email === e); return p ? p.name : e.split("@")[0]; };
@@ -1848,18 +2107,23 @@ function docTable() {
     if (!["open", "due", "all"].includes(dcFilter.status) && r.status !== dcFilter.status) return false;
     if (dcFilter.cat && r.category !== dcFilter.cat) return false;
     if (dcFilter.owner === "me" && r.owner !== DC.me) return false;
-    if (q && !(r.no + " " + r.subject + " " + r.party + " " + r.refNo + " " + r.note + " " + (r.company || "")).toLowerCase().includes(q)) return false;
+    if (dcFilter.target && (r.target || "公司") !== dcFilter.target) return false;
+    if (dcFilter.kpi && !DC_KPI[dcFilter.kpi][1](r, t)) return false;
+    if (q && !(r.no + " " + r.subject + " " + r.party + " " + r.refNo + " " + r.note + " " + (r.company || "") + " " + (r.person || "")).toLowerCase().includes(q)) return false;
     return true;
   }).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.no).localeCompare(String(a.no)));
   $("#dcCount").textContent = `${rows.length} 筆`;
+  $("#dcKpis").innerHTML = Object.keys(DC_KPI).map(k => { const n = DC.rows.filter(r => DC_KPI[k][1](r, t)).length, on = dcFilter.kpi === k;
+    return `<button class="kpi" data-dck="${k}" style="${on ? "border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)" : ""}"><span class="ic">${DC_KPI[k][2]}</span><b class="${k === "soon" && n ? "red" : ""}">${n} 件</b><span>${DC_KPI[k][0]}${on ? "・正在看這些（再點一次取消）" : ""}</span></button>`; }).join("");
   if (!rows.length) { $("#dcBody").innerHTML = `<div class="tablewrap"><div class="empty">${DC.rows.length ? "沒有符合條件的函文" : (DC.canEdit ? "還沒有任何函文。收到公文、存證信函、律師函時按「收文登記」，寄出時按「發文登記」，掃描檔可以直接上傳。" : "目前沒有函文")}</div></div>`; return; }
-  $("#dcBody").innerHTML = `<div class="tablewrap"><table style="min-width:980px"><thead><tr><th>編號</th><th>日期</th><th>公司／來文／受文單位</th><th>主旨</th><th>類別</th><th>承辦</th><th>回覆期限</th><th>狀態</th></tr></thead><tbody>${rows.map(r => {
+  $("#dcBody").innerHTML = `<div class="tablewrap"><table style="min-width:980px"><thead><tr><th>編號</th><th>日期</th><th>公司／來文／受文單位</th><th>主旨</th><th>相關對象</th><th>類別</th><th>承辦</th><th>回覆期限</th><th>狀態</th></tr></thead><tbody>${rows.map(r => {
     const closed = DC.closed.includes(r.status);
     return `<tr class="click${closed ? " done" : ""}" data-dc="${esc(r.id)}">
       <td class="mono" style="white-space:nowrap"><span class="chip ${r.dir === "發文" ? "violet" : "teal"}">${esc(r.dir)}</span> ${esc(r.no)}</td>
       <td style="white-space:nowrap">${showDate(r.date)}</td>
       <td>${r.company ? `<div class="note">${esc(shortCo(r.company))}</div>` : ""}${esc(r.party || "—")}</td>
       <td><b class="ttl">${esc(r.subject)}</b>${r.refNo ? `<div class="note">${r.dir === "發文" ? "發文字號" : "來文字號"} ${esc(r.refNo)}</div>` : ""}${(r.files || []).length ? ` <span class="note">📎${r.files.length}</span>` : ""}${docReplies(r).map(x => ` <span class="chip violet">↩ 回文 ${esc(x.no)}</span>`).join("")}${r.replyTo ? ` <span class="chip teal">回覆 ${esc((DC.rows.find(x => x.id === r.replyTo) || {}).no || "")}</span>` : ""}</td>
+      <td><span class="chip ${{員工: "blue", 主播: "violet"}[r.target] || ""}">${esc(r.target || "公司")}</span>${r.person ? `<div class="note">${esc(r.person)}</div>` : ""}</td>
       <td><span class="chip">${esc(r.category || "其他")}</span></td>
       <td style="white-space:nowrap">${esc(dcName(r.owner))}</td>
       <td style="white-space:nowrap">${r.replyBy ? (closed ? `<span class="note">${showDate(r.replyBy)}</span>` : `${showDate(r.replyBy)} ${dayChip(daysLeft(r.replyBy, t))}`) : '<span class="note">—</span>'}</td>
@@ -1870,8 +2134,8 @@ function docTable() {
 function docDrawer(r, dir, replyOf) {
   let isNew = !r;
   const full = DC.canEdit, mine = r && r.owner === DC.me, touch = full || mine;
-  r = r || (replyOf ? {dir: "發文", replyTo: replyOf.id, date: today(), party: replyOf.party, refNo: "", subject: "函復：" + replyOf.subject, category: replyOf.category, company: replyOf.company || "", owner: replyOf.owner || DC.me, replyBy: "", remind: DC.days, status: "已結案", note: `復 ${replyOf.party || "貴單位"}${replyOf.date ? " " + rocDate(replyOf.date) : ""}${replyOf.refNo ? " " + replyOf.refNo : ""}函`, link: "", files: [], log: []}
-    : {dir, date: today(), company: (DC.rows.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0] || {}).company || (DC.companies || [])[0] || "", party: "", refNo: "", subject: "", category: DC.cats[0], owner: DC.me, replyBy: "", remind: DC.days, status: "待處理", note: "", link: "", files: [], log: []});
+  r = r || (replyOf ? {dir: "發文", replyTo: replyOf.id, date: today(), party: replyOf.party, refNo: "", subject: "函復：" + replyOf.subject, category: replyOf.category, company: replyOf.company || "", target: replyOf.target || "公司", person: replyOf.person || "", owner: replyOf.owner || DC.me, replyBy: "", remind: DC.days, status: "已結案", note: `復 ${replyOf.party || "貴單位"}${replyOf.date ? " " + rocDate(replyOf.date) : ""}${replyOf.refNo ? " " + replyOf.refNo : ""}函`, link: "", files: [], log: []}
+    : {dir, target: "公司", person: "", date: today(), company: (DC.rows.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0] || {}).company || (DC.companies || [])[0] || "", party: "", refNo: "", subject: "", category: DC.cats[0], owner: DC.me, replyBy: "", remind: DC.days, status: "待處理", note: "", link: "", files: [], log: []});
   const canReply = r.dir === "收文" && (full || mine);
   let dis = (full || (isNew && replyOf)) ? "" : "disabled";
   const ppl = (DC.people || []).slice();
@@ -1890,6 +2154,10 @@ function docDrawer(r, dir, replyOf) {
       <label class="fld">類別<select id="g_cat" ${dis}>${DC.cats.map(c => `<option${c === r.category ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
     </div>
     <div class="row2">
+      <label class="fld">相關對象<select id="g_target" ${dis}>${["公司", "員工", "主播", "其他"].map(c => `<option${c === (r.target || "公司") ? " selected" : ""}>${c}</option>`).join("")}</select></label>
+      <label class="fld">相關人員或事項<input id="g_person" value="${esc(r.person || "")}" ${dis} placeholder="例如：主播 小薰、員工 陳小明、勞動檢查"></label>
+    </div>
+    <div class="row2">
       <label class="fld">${out ? "發文日期" : "收文日期"}<input id="g_date" type="date" value="${esc(r.date)}" ${dis}></label>
       <label class="fld">${out ? "發文字號" : "來文字號"}<input id="g_ref" value="${esc(r.refNo)}" ${dis} placeholder="${out ? "例如：鈔快字第 1150001 號" : "例如：北市勞檢字第 1150000000 號"}"></label>
     </div>
@@ -1905,9 +2173,9 @@ function docDrawer(r, dir, replyOf) {
     <label class="fld">備註<textarea id="g_note" ${touch ? "" : "disabled"} placeholder="重點、要準備的資料、聯絡窗口…">${esc(r.note)}</textarea></label>
     <label class="fld">相關連結（選填）<input id="g_link" type="url" value="${esc(r.link)}" ${dis} placeholder="https://"></label>
     ${r.link ? `<a class="note" href="${esc(r.link)}" target="_blank" rel="noopener">開啟連結 ↗</a>` : ""}
-    <div><div class="note" style="margin-bottom:6px">附件（掃描檔、PDF，每個 20MB 以內；會自動命名為「日期收發文_公司-單位_字號」，可以再按「改檔名」修改）</div>
+    <div><div class="note" style="margin-bottom:6px">附件（掃描檔、PDF，每個 20MB 以內；${r.replyTo ? "會自動命名為「來文檔名_回覆＋回覆日」" : "會自動命名為「日期_機關_字號_相關人員或事項」"}，存到雲端硬碟「函文／年份／相關對象」，可以再按「改檔名」修改）</div>
       ${isNew ? `<ul class="plain" id="g_pend"></ul><label class="btn small" style="display:inline-block;margin-top:6px;cursor:pointer">📎 選擇檔案<input type="file" id="g_pick" multiple hidden></label> <span class="note">按「登記」時一起上傳</span>` : `<ul class="plain" id="g_files">${(r.files || []).map(f => `<li data-fid="${esc(f.id)}"><span class="t"><button class="btn link" data-fopen="${esc(f.id)}">📄 ${esc(f.name)}</button> <span class="note">${fmtSize(f.size || 0)}・${esc(dcName(f.by))} ${fmtAt(f.at)}</span></span><span style="white-space:nowrap">${touch ? `<button class="btn small" data-fren="${esc(f.id)}">改檔名</button> <button class="btn small danger" data-fdel="${esc(f.id)}">刪除</button>` : ""}</span></li>`).join("") || '<li class="note">還沒有附件</li>'}</ul>
-      ${touch ? '<label class="btn small" style="display:inline-block;margin-top:8px;cursor:pointer">📎 上傳附件<input type="file" id="g_up" multiple hidden></label> <span class="note" id="g_upmsg"></span>' : ""}`}</div>
+      ${touch ? `<label class="btn small" style="display:inline-block;margin-top:8px;cursor:pointer">📎 上傳附件<input type="file" id="g_up" multiple hidden></label>${r.dir === "發文" ? ' <label class="btn small" style="display:inline-block;margin-top:8px;cursor:pointer">📮 上傳掛號收執聯<input type="file" id="g_up2" hidden></label>' : ""} <span class="note" id="g_upmsg"></span>` : ""}`}</div>
     ${isNew ? "" : `<div><div class="note" style="margin-bottom:6px">處理紀錄</div>
       <ul class="timeline">${(r.log || []).map(l => `<li class="${l.sys ? "" : "past"}"><b>${esc(dcName(l.by))}</b> <span class="note">${fmtAt(l.at)}</span><div${l.sys ? ' class="note"' : ""}>${esc(l.text)}</div></li>`).join("") || '<li class="note">還沒有紀錄</li>'}</ul>
       ${touch ? '<div style="display:flex;gap:8px;margin-top:8px"><input id="g_log" placeholder="例如：已電話聯絡承辦人，預計 11/20 前回函" style="flex:1;padding:7px 11px;border:1px solid var(--line);border-radius:10px"><button class="btn" data-addlog>新增紀錄</button></div>' : ""}</div>
@@ -1916,11 +2184,13 @@ function docDrawer(r, dir, replyOf) {
   </div>`;
     const up = d.querySelector("#g_up");
     if (up) up.onchange = () => upload([...up.files]);
+    const up2 = d.querySelector("#g_up2");
+    if (up2) up2.onchange = () => upload([...up2.files], "receipt");
     const pk = d.querySelector("#g_pick");
     if (pk) { pk.onchange = () => { pending.push(...[...pk.files].filter(f => f.size <= 20 * 1048576 || (toast(`${f.name} 超過 20MB`), false))); pk.value = ""; drawPending(); }; drawPending(); }
   };
   let pending = [];
-  const curVals = () => { const g = id => { const x = d.querySelector(id); return x ? x.value : ""; }; return {date: g("#g_date"), dir: r.dir, company: g("#g_co"), party: g("#g_party"), refNo: g("#g_ref")}; };
+  const curVals = () => { const g = id => { const x = d.querySelector(id); return x ? x.value : ""; }; return {date: g("#g_date"), dir: r.dir, company: g("#g_co"), party: g("#g_party"), refNo: g("#g_ref"), person: g("#g_person"), subject: g("#g_subject"), replyTo: r.replyTo}; };
   function drawPending() {
     const ul = d.querySelector("#g_pend"); if (!ul) return;
     const v = curVals();
@@ -1930,18 +2200,18 @@ function docDrawer(r, dir, replyOf) {
   /** 重畫前把還沒存的欄位內容留住 */
   function keep() {
     const g = id => { const x = d.querySelector(id); return x && !x.disabled ? x.value : null; };
-    const map = {subject: "#g_subject", date: "#g_date", category: "#g_cat", company: "#g_co", party: "#g_party", refNo: "#g_ref", owner: "#g_owner", status: "#g_status", replyBy: "#g_reply", remind: "#g_remind", note: "#g_note", link: "#g_link"};
+    const map = {subject: "#g_subject", date: "#g_date", category: "#g_cat", target: "#g_target", person: "#g_person", company: "#g_co", party: "#g_party", refNo: "#g_ref", owner: "#g_owner", status: "#g_status", replyBy: "#g_reply", remind: "#g_remind", note: "#g_note", link: "#g_link"};
     const o = {}; Object.keys(map).forEach(k => { const v = g(map[k]); if (v !== null) o[k] = v; }); return o;
   }
   const replace = saved => { const i = DC.rows.findIndex(x => x.id === saved.id); if (i >= 0) DC.rows[i] = saved; else DC.rows.push(saved); r = saved; docTable(); };
   const readB64 = f => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = () => rej(new Error("讀取檔案失敗")); fr.readAsDataURL(f); });
-  async function upload(files) {
+  async function upload(files, kind) {
     const msg = d.querySelector("#g_upmsg");
     for (const f of files) {
       if (f.size > 20 * 1048576) { toast(`${f.name} 超過 20MB`); continue; }
       if (msg) msg.innerHTML = `<span class="spin"></span> 上傳 ${esc(f.name)}…`;
       const draft = keep();
-      try { replace(await PF.call("pf_apiDocAttach", [r.id, {name: f.name, mime: f.type, b64: await readB64(f)}])); Object.assign(r, draft); }
+      try { replace(await PF.call("pf_apiDocAttach", [r.id, {name: f.name, mime: f.type, b64: await readB64(f), kind: kind || ""}])); Object.assign(r, draft); }
       catch (e) { toast(e.message); }
     }
     paint();
@@ -2009,7 +2279,7 @@ function docDrawer(r, dir, replyOf) {
     if (e.target.closest("[data-save]")) {
       const b = e.target.closest("[data-save]");
       const v = id => d.querySelector(id).value;
-      const obj = {id: r.id, dir: r.dir, replyTo: isNew ? r.replyTo || "" : undefined, subject: v("#g_subject"), date: v("#g_date"), category: v("#g_cat"), company: v("#g_co").trim(), party: v("#g_party"), refNo: v("#g_ref"), owner: v("#g_owner"), status: v("#g_status"), replyBy: v("#g_reply"), remind: v("#g_remind"), note: v("#g_note"), link: v("#g_link").trim()};
+      const obj = {id: r.id, dir: r.dir, replyTo: isNew ? r.replyTo || "" : undefined, subject: v("#g_subject"), date: v("#g_date"), category: v("#g_cat"), target: v("#g_target"), person: v("#g_person").trim(), company: v("#g_co").trim(), party: v("#g_party"), refNo: v("#g_ref"), owner: v("#g_owner"), status: v("#g_status"), replyBy: v("#g_reply"), remind: v("#g_remind"), note: v("#g_note"), link: v("#g_link").trim()};
       if (!dis && !obj.subject.trim()) return toast("請填寫主旨");
       if (!dis && !obj.date) return toast("請填寫日期");
       b.disabled = true; b.innerHTML = '<span class="spin"></span> 儲存中';
