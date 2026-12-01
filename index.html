@@ -510,6 +510,7 @@ async function onCredential(token) {
   try {
     const r = await PF.loginWithToken(token);
     if (r.denied) { $("#loginMsg").innerHTML = `<b>${esc(r.email)}</b> 尚未開通平台權限，請聯絡行政（Eva）。`; return; }
+    if (r.me && !r.me.integ && ME && ME.integ && r.me.email === ME.email) r.me.integ = ME.integ;   // 同上：保留整合設定
     ME = r.me;
     try { localStorage.setItem("pf_me", JSON.stringify(ME)); } catch (e) {}
     $("#login").hidden = true;
@@ -531,9 +532,12 @@ async function boot() {
   try {
     const fresh = await PF.call("pf_apiMe");
     const changed = !ME || JSON.stringify(fresh.perm) !== JSON.stringify(ME.perm) || fresh.email !== ME.email;
+    // 帶著已讀到的整合設定，不然側邊欄會暫時變回預設清單（活動報價單等自己加的系統會「消失」）
+    if (!fresh.integ && ME && ME.integ && fresh.email === ME.email) fresh.integ = ME.integ;
     ME = fresh;
     try { localStorage.setItem("pf_me", JSON.stringify(fresh)); } catch (e) {}
     if (!cached) startApp(); else if (changed) { renderNav(); route(); }
+    if (!ME.integ) loadInteg();
   } catch (e) {
     if (!cached) showLogin(esc(e.message));
   }
@@ -560,13 +564,13 @@ function startApp() {
   loadInteg();
 }
 /** 整合設定（側邊欄的已整合系統、外部待辦）：每個人都要讀 */
-function loadInteg() {
+function loadInteg(retry) {
   PF.call("pf_apiInteg").then(r => {
     const changed = JSON.stringify(r) !== JSON.stringify(ME.integ);
     ME.integ = r;
     try { localStorage.setItem("pf_me", JSON.stringify(ME)); } catch (e) {}
     if (changed) renderNav();
-  }).catch(() => {});
+  }).catch(() => { if (!retry) setTimeout(() => loadInteg(true), 3000); });   // 讀取失敗（網路不穩）3 秒後再試一次
 }
 
 const NAV_GROUPS = [["總覽", ["home"]], ["工作台", ["@todo", "work", "pt", "sop"]], ["行政作業", ["mail", "journey", "vcard", "docs", "boss", "vendors", "info"]], ["已整合系統", ["@booking", "assets", "contracts", "@software", "@fixedfee", "@*"]], ["系統", ["settings", "notify", "integrations"]]];
