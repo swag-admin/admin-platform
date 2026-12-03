@@ -2268,7 +2268,7 @@ const shortCo = c => String(c || "").replace(/(股份)?有限公司$/, "").repla
 function docBaseName(v) {
   const clean = x => String(x || "").replace(/[\\/:*?"<>|\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
   if (v.replyTo) { const o = (DC.rows || []).find(x => x.id === v.replyTo); if (o) return docBaseName(o) + "_回覆" + String(v.date || "").replace(/-/g, ""); }
-  return [String(v.date || "").replace(/-/g, ""), clean(v.party), clean(v.refNo), clean(v.person) || clean(v.subject).slice(0, 30)].filter(Boolean).join("_");
+  return [String(v.date || "").replace(/-/g, ""), clean(shortCo(v.company)), clean(v.party), clean(v.refNo)].filter(Boolean).join("_");   // 收發文日＋公司＋發文單位＋字號
 }
 function docFileName(v, orig, n, kind) {
   const m = String(orig || "").match(/\.([A-Za-z0-9]{1,6})$/), ext = m ? "." + m[1].toLowerCase() : "";
@@ -2527,7 +2527,7 @@ function docImport() {
           <td>${it.err ? chip("red", esc(it.err)) : it.ex ? chip("amber", (st.dup === "update" ? "會更新 " : "已存在，略過 ") + esc(it.ex.no)) : st.off[it.i] ? chip("", "不匯入") : chip("green", "會新增")}${it.maybe && !it.ex && !it.err ? `<div class="note" style="color:var(--warn)">字號和 ${esc(it.maybe.no)} 一樣、主旨不同，可能是同一案的另一份文件 <label style="white-space:nowrap"><input type="checkbox" data-off="${it.i}" ${st.off[it.i] ? "checked" : ""}> 這筆不要匯入</label></div>` : ""}${it.warn ? `<div class="note" style="color:var(--warn)">${esc(it.warn)}</div>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
     } else if (st.step === 2) {
       const opts = st.items.filter(willRun);
-      body = st.files.length || nLink ? `<p class="note">檔案會放進雲端「函文／年份／相關對象」，命名：收文日＋機關＋字號＋相關人員或事項（和平常上傳一樣）。</p>
+      body = st.files.length || nLink ? `<p class="note">檔案會放進雲端「函文／年份／相關對象」，命名：收文日＋公司＋發文單位＋字號（和平常上傳一樣）。</p>
         ${st.files.length ? `<div class="tablewrap"><table><thead><tr><th>附件</th><th>放到哪一筆</th></tr></thead><tbody>${st.files.map((f, fi) => { const it = st.items.find(x => String(x.i) === st.assign[fi]);
           return `<tr><td style="overflow-wrap:anywhere">${esc(f.name)}${it ? `<div class="note">→ ${esc(docFileName(it, f.name, 0))}</div>` : ""}</td><td><select data-as="${fi}"><option value="">不上傳</option>${opts.map(x => `<option value="${x.i}"${st.assign[fi] === String(x.i) ? " selected" : ""}>${esc(showDate(x.date) + " " + (x.party || "") + " " + x.subject).slice(0, 60)}</option>`).join("")}</select></td></tr>`; }).join("")}</tbody></table></div>` : ""}
         ${nLink ? `<p>另外有 <b>${nLink}</b> 個雲端連結會複製到函文資料夾（平台要能打開那些檔案；打不開的會列在最後的結果裡）。</p>` : ""}`
@@ -2721,7 +2721,7 @@ function docDrawer(r, dir, replyOf) {
     <label class="fld">備註<textarea id="g_note" ${touch ? "" : "disabled"} placeholder="重點、要準備的資料、聯絡窗口…">${esc(r.note)}</textarea></label>
     <label class="fld">相關連結（選填）<input id="g_link" type="url" value="${esc(r.link)}" ${dis} placeholder="https://"></label>
     ${r.link ? `<a class="note" href="${esc(r.link)}" target="_blank" rel="noopener">開啟連結 ↗</a>` : ""}
-    <div><div class="note" style="margin-bottom:6px">附件（掃描檔、PDF，每個 20MB 以內；${r.replyTo ? "會自動命名為「來文檔名_回覆＋回覆日」" : "會自動命名為「日期_機關_字號_相關人員或事項」"}，存到雲端硬碟「函文／年份／相關對象」，可以再按「改檔名」修改）</div>
+    <div><div class="note" style="margin-bottom:6px">附件（掃描檔、PDF，每個 20MB 以內；${r.replyTo ? "會自動命名為「來文檔名_回覆＋回覆日」" : "會自動命名為「收文日_公司_發文單位_字號」"}，存到雲端硬碟「函文／年份／相關對象」，可以再按「改檔名」修改）</div>
       ${isNew ? `<ul class="plain" id="g_pend"></ul><label class="btn small" style="display:inline-block;margin-top:6px;cursor:pointer">📎 選擇檔案<input type="file" id="g_pick" multiple hidden></label> <span class="note">按「登記」時一起上傳</span>` : `<ul class="plain" id="g_files">${(r.files || []).map(f => `<li data-fid="${esc(f.id)}"><span class="t"><button class="btn link" data-fopen="${esc(f.id)}">📄 ${esc(f.name)}</button> <span class="note">${fmtSize(f.size || 0)}・${esc(dcName(f.by))} ${fmtAt(f.at)}</span></span><span style="white-space:nowrap">${touch ? `<button class="btn small" data-fren="${esc(f.id)}">改檔名</button> <button class="btn small danger" data-fdel="${esc(f.id)}">刪除</button>` : ""}</span></li>`).join("") || '<li class="note">還沒有附件</li>'}</ul>
       ${touch ? `<label class="btn small" style="display:inline-block;margin-top:8px;cursor:pointer">📎 上傳附件<input type="file" id="g_up" multiple hidden></label>${r.dir === "發文" ? ' <label class="btn small" style="display:inline-block;margin-top:8px;cursor:pointer">📮 上傳掛號收執聯<input type="file" id="g_up2" hidden></label>' : ""} <span class="note" id="g_upmsg"></span>` : ""}`}</div>
     ${isNew ? "" : `<div><div class="note" style="margin-bottom:6px">處理紀錄</div>
