@@ -2388,9 +2388,10 @@ function docExport() {
 
 /* ---------- 匯入 ---------- */
 const DOC_IFIELDS = [
-  ["date", "日期", ["收文日期", "發文日期", "收發文日期", "收文日", "來文日期", "日期"]],
+  ["date", "日期", ["收文日期", "收發文日期", "收文日", "來文日期", "日期", "發文日期", "發文日"]],
+  ["dateAlt", "日期空白時改用", ["發文日期", "發文日", "回函日期"]],
   ["dir", "收發文", ["收發文", "收／發", "收/發", "收發", "方向"]],
-  ["party", "機關／單位", ["機關／單位", "來文機關", "來文單位", "發文機關", "受文者", "機關", "單位", "寄件"]],
+  ["party", "機關／單位", ["機關／單位", "來文機關", "來文單位", "發文單位", "發文機關", "受文者", "機關", "單位", "寄件"]],
   ["refNo", "字號", ["發文字號", "來文字號", "字號", "文號"]],
   ["subject", "主旨", ["主旨", "事由", "標題", "名稱"]],
   ["category", "類別", ["類別", "種類", "分類"]],
@@ -2420,33 +2421,58 @@ function docStatus(v) {
   if (/結案|完成|結束/.test(v)) return "已結案";
   if (/回覆|函復|已回/.test(v)) return "已回覆";
   if (/存查|歸檔/.test(v)) return "存查";
-  if (/處理中|進行|辦理/.test(v)) return "處理中";
+  if (/處理中|進行|辦理|逾期|正本|繳/.test(v)) return "處理中";
   return "待處理";
 }
-const docKey = r => String(r.date || "") + "|" + (String(r.refNo || "").replace(/\s+/g, "") || (String(r.party || "").trim() + "|" + String(r.subject || "").trim()));
+/** 類別：舊資料的寫法對到平台的類別（警察局、國稅局→政府機關公文；法院、民事、刑事→法院文書…） */
+function docCat(v) {
+  v = String(v || "").trim(); if (!v) return "";
+  if (DC.cats.includes(v)) return v;
+  if (/存證/.test(v)) return "存證信函";
+  if (/律師/.test(v)) return "律師函";
+  if (/法院|地檢|檢察|民事|刑事|訴|勞資|調解/.test(v)) return "法院文書";
+  if (/警察|國稅|稅|部$|教育|行政|政府|市府|局|署|處/.test(v)) return "政府機關公文";
+  if (/客戶|廠商/.test(v)) return "客戶／廠商函件";
+  if (/簽呈/.test(v)) return "內部簽呈";
+  return "其他";
+}
+/** 重複判斷：有字號用「字號＋主旨開頭」（同一案號的不同書狀不會被當成重複），沒有字號用日期＋單位＋主旨 */
+const docKey = r => { const n = x => String(x || "").replace(/\s+/g, ""); return n(r.refNo) ? n(r.refNo) + "|" + n(r.subject).slice(0, 15) : String(r.date || "") + "|" + n(r.party) + "|" + n(r.subject); };
 const digits = s => (String(s || "").match(/\d{5,}/g) || []).sort((a, b) => b.length - a.length)[0] || "";
 function docImport() {
-  const st = {step: 0, sheet: null, sheets: [], head: [], body: [], map: {}, files: [], dup: "skip", items: [], assign: {}, busy: false, done: null};
+  const st = {step: 0, sheet: null, sheets: [], head: [], body: [], map: {}, files: [], dup: "skip", items: [], assign: {}, busy: false, done: null, rest: true, allTarget: "公司", hl: {}, off: {},
+    rule: {on: true, kw: "警察", from: "2026-05-19", owner: "Lemon Lin"}};   // 承辦人規則：單位或類別有關鍵字、日期在某天以後 → 指定承辦人
   const d = document.createElement("div");
   d.className = "drawer";
   const chip = (c, t) => `<span class="chip ${c}">${t}</span>`;
   // 每一列整理成函文欄位，並檢查
   const build = () => {
+    const seen = {};
     st.items = st.body.map((row, i) => {
       const v = {};
       DOC_IFIELDS.forEach(([k]) => { const c = st.map[k]; v[k] = c == null || c === "" ? "" : row[+c]; });
-      const it = {i, date: docDate(v.date), dir: /發/.test(String(v.dir)) ? "發文" : "收文", party: String(v.party || "").trim(), refNo: String(v.refNo || "").trim(), subject: String(v.subject || "").trim(),
-        category: String(v.category || "").trim(), target: String(v.target || "").trim(), person: String(v.person || "").trim(), company: String(v.company || "").trim(), owner: String(v.owner || "").trim(),
-        status: docStatus(v.status), replyBy: docDate(v.replyBy), note: String(v.note || "").trim(), link: String(v.link || "").trim(), file: String(v.file || "").trim()};
+      const extra = [];
+      if (v.category && docCat(v.category) !== String(v.category).trim()) extra.push("原類別：" + String(v.category).trim());
+      if (v.status && docStatus(v.status) !== String(v.status).trim()) extra.push("原狀態：" + String(v.status).trim());
+      if (st.rest) st.head.forEach((h, c) => { if (!h || Object.values(st.map).some(m => m !== "" && m != null && +m === c)) return; const x = String(row[c] == null ? "" : row[c]).trim(); if (x) extra.push(h + "：" + x); });
+      const it = {i, date: docDate(v.date) || docDate(v.dateAlt), dir: /發/.test(String(v.dir)) ? "發文" : "收文", party: String(v.party || "").trim(), refNo: String(v.refNo || "").trim(), subject: String(v.subject || "").trim(),
+        category: docCat(v.category), target: String(v.target || "").trim() || (st.map.target === "" || st.map.target == null ? st.allTarget : ""), person: String(v.person || "").trim(), company: String(v.company || "").trim(), owner: String(v.owner || "").trim(),
+        status: docStatus(v.status), replyBy: docDate(v.replyBy), note: [String(v.note || "").trim()].concat(extra).filter(Boolean).join("\n"), link: String(v.link || "").trim(), file: String(v.file || "").trim()};
       const ex = DC.rows.find(r => docKey(r) === docKey(it));
       it.ex = ex || null;
+      const nref = String(it.refNo).replace(/\s+/g, "");
+      it.maybe = !ex && nref ? DC.rows.find(r => String(r.refNo || "").replace(/\s+/g, "") === nref) || null : null;   // 字號一樣、主旨不同：可能是同一案的另一份書狀，也可能是重複
       it.err = !it.date ? "日期空白或看不懂" : !it.subject ? "沒有主旨" : "";
+      const R = st.rule;
+      if (R.on && R.kw && R.owner && (String(v.party || "") + " " + String(v.category || "")).includes(R.kw) && (!R.from || (it.date && it.date >= R.from))) { it.owner = R.owner; it.ruled = true; }
+      const k = docKey(it);   // 同一個檔案裡出現兩次：只匯第一次
+      if (!it.err && seen[k] != null) it.err = `檔案裡重複（和第 ${seen[k] + 2} 列一樣）`; else if (!it.err) seen[k] = i;
       it.warn = it.target && !docTargets().includes(it.target) ? `相關對象「${it.target}」不在選項裡，會放進「其他」` : "";
-      it.links = (it.file.match(/https:\/\/(drive|docs)\.google\.com\/[^\s,，;；]+/g) || []);
+      it.links = [...new Set((it.file.match(/https:\/\/(drive|docs)\.google\.com\/[^\s,，;；]+/g) || []).concat(st.hl[i] || []))];   // 文字裡的連結＋儲存格超連結（Google 試算表下載後，檔名欄常是超連結）
       return it;
     }).filter(it => it.date || it.subject || it.party || it.refNo);
   };
-  const willRun = it => !it.err && (!it.ex || st.dup === "update");
+  const willRun = it => !it.err && !st.off[it.i] && (!it.ex || st.dup === "update");
   // 附件配對：檔名對到「附件」欄，或檔名裡有字號的數字
   const autoAssign = () => {
     st.files.forEach((f, fi) => {
@@ -2473,17 +2499,23 @@ function docImport() {
         <label class="btn" style="width:fit-content">選擇 Excel／CSV<input type="file" hidden id="im_x" accept=".xlsx,.xls,.csv"></label>
         ${st.sheet ? `<div class="banner" style="margin-top:10px">📊 ${esc(st.fname)}・${st.body.length} 列${st.sheets.length > 1 ? `　工作表 <select id="im_sh">${st.sheets.map(n => `<option${n === st.sheet ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}</div>` : ""}
         <h3 style="margin:16px 0 6px">附件（可選）</h3>
-        <p class="note">掃描檔可以一次選多個，下一步會用檔名或字號自動配對。Excel「附件」欄如果是 Google 雲端連結，會複製一份到函文資料夾並改名，原檔不動。</p>
+        <p class="note">掃描檔可以一次選多個，下一步會用檔名或字號自動配對。表格裡如果是 Google 雲端連結（包括檔名上的超連結），會複製一份到函文資料夾並改名，原檔不動。</p>
         <label class="btn" style="width:fit-content">選擇附件<input type="file" hidden id="im_f" multiple accept=".pdf,image/*,.doc,.docx,.xlsx,.xls"></label>
         ${st.files.length ? `<div class="note" style="margin-top:6px">${st.files.map(f => "📎 " + esc(f.name)).join("<br>")}</div>` : ""}
         <p class="note" style="margin-top:14px">不知道格式？<button class="btn link" data-tpl>下載匯入範本</button>（跟匯出的欄位一樣）</p>`;
     } else if (st.step === 1) {
       body = `<p class="note">平台先自動對應，對錯了可以改；用不到的欄位選「（不匯入）」。</p>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 10px;align-items:center">${DOC_IFIELDS.map(([k, n]) => `<span>${n}${k === "date" || k === "subject" ? ' <span class="note">必填</span>' : ""}</span><select data-mp="${k}"><option value="">（不匯入）</option>${st.head.map((h, i) => `<option value="${i}"${String(st.map[k]) === String(i) ? " selected" : ""}>${esc(h || "第 " + (i + 1) + " 欄")}</option>`).join("")}</select>`).join("")}</div>
-        <div style="display:flex;gap:8px;align-items:center;margin:14px 0 6px;flex-wrap:wrap"><b>已經登記過的（日期＋字號一樣）</b><select id="im_dup" style="width:auto"><option value="skip"${st.dup === "skip" ? " selected" : ""}>略過</option><option value="update"${st.dup === "update" ? " selected" : ""}>用檔案內容更新</option></select></div>
+        ${st.map.target === "" || st.map.target == null ? `<div style="display:flex;gap:8px;align-items:center;margin:12px 0 0;flex-wrap:wrap"><b>這張表沒有相關對象欄，全部設為</b><select id="im_allt" style="width:auto">${docTargets().map(t => `<option${t === st.allTarget ? " selected" : ""}>${esc(t)}</option>`).join("")}</select><span class="note">（例如 Allan 那張表就選 Allan）</span></div>` : ""}
+        ${(() => { const R = st.rule, n = st.items.filter(it => it.ruled && !it.err).length, o = R.owner.trim(), okO = !o || o.includes("@") || (DC.people || []).some(p => p.name === o);
+          return `<div class="card" style="margin-top:12px;padding:12px"><label class="check" style="margin:0"><input type="checkbox" data-ru="on" ${R.on ? "checked" : ""}> <b>承辦人規則</b><span class="note">　符合的 ${n} 筆</span></label>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px">單位或類別有<input data-ru="kw" value="${esc(R.kw)}" style="width:7em">日期在<input type="date" data-ru="from" value="${esc(R.from)}" style="width:auto">（含）以後 → 承辦人<input data-ru="owner" value="${esc(R.owner)}" placeholder="姓名或 Email" style="width:14em"></div>
+          ${okO ? "" : `<div class="note" style="margin-top:6px">「${esc(o)}」不是平台成員：承辦人欄會記這個名字，但不會寄提醒信（回覆期限到了改寄行政主管）</div>`}</div>`; })()}
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="im_rest" ${st.rest ? "checked" : ""}> 沒對應到的欄位（例如封箱、律師、回函日期）也寫進備註，資料不會漏掉</label>
+        <div style="display:flex;gap:8px;align-items:center;margin:14px 0 6px;flex-wrap:wrap"><b>已經登記過的（字號＋主旨一樣）</b><select id="im_dup" style="width:auto"><option value="skip"${st.dup === "skip" ? " selected" : ""}>略過</option><option value="update"${st.dup === "update" ? " selected" : ""}>用檔案內容更新</option></select></div>
         ${(() => { const u = [...new Set(st.items.filter(it => it.target && !docTargets().includes(it.target)).map(it => it.target))]; return u.length ? `<div class="banner warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">相關對象選項裡沒有：${u.map(esc).join("、")}<span class="sp" style="flex:1"></span><button class="btn small" data-tgadd2="${esc(JSON.stringify(u))}">加入選項</button></div>` : ""; })()}
         <div class="tablewrap"><table><thead><tr><th>日期</th><th>機關／主旨</th><th>結果</th></tr></thead><tbody>${st.items.slice(0, 300).map(it => `<tr><td style="white-space:nowrap">${it.date ? showDate(it.date) : chip("red", "空白")}</td><td>${esc(it.party)}<div class="note">${esc(it.subject)}</div></td>
-          <td>${it.err ? chip("red", esc(it.err)) : it.ex ? chip("amber", (st.dup === "update" ? "會更新 " : "已存在，略過 ") + esc(it.ex.no)) : chip("green", "會新增")}${it.warn ? `<div class="note" style="color:var(--warn)">${esc(it.warn)}</div>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+          <td>${it.err ? chip("red", esc(it.err)) : it.ex ? chip("amber", (st.dup === "update" ? "會更新 " : "已存在，略過 ") + esc(it.ex.no)) : st.off[it.i] ? chip("", "不匯入") : chip("green", "會新增")}${it.maybe && !it.ex && !it.err ? `<div class="note" style="color:var(--warn)">字號和 ${esc(it.maybe.no)} 一樣、主旨不同，可能是同一案的另一份文件 <label style="white-space:nowrap"><input type="checkbox" data-off="${it.i}" ${st.off[it.i] ? "checked" : ""}> 這筆不要匯入</label></div>` : ""}${it.warn ? `<div class="note" style="color:var(--warn)">${esc(it.warn)}</div>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
     } else if (st.step === 2) {
       const opts = st.items.filter(willRun);
       body = st.files.length || nLink ? `<p class="note">檔案會放進雲端「函文／年份／相關對象」，命名：收文日＋機關＋字號＋相關人員或事項（和平常上傳一樣）。</p>
@@ -2508,6 +2540,9 @@ function docImport() {
     const hi = A.findIndex(r => r.filter(x => String(x).trim()).length >= 3);
     st.head = (A[hi] || []).map(x => String(x).trim());
     st.body = A.slice(hi + 1);
+    st.hl = {};   // 每一列裡指到 Google 雲端的超連結
+    const ws = st.wb.Sheets[name], rng = XLSX.utils.decode_range(ws["!ref"] || "A1"), r0 = rng.s.r + hi + 1;
+    Object.keys(ws).forEach(k => { const c = ws[k]; if (k[0] === "!" || !c || !c.l || !/^https:\/\/(drive|docs)\.google\.com\//.test(c.l.Target || "")) return; const rr = XLSX.utils.decode_cell(k).r - r0; if (rr >= 0) (st.hl[rr] = st.hl[rr] || []).push(c.l.Target); });
     st.map = {};
     const nh = st.head.map(normH), used = new Set();
     DOC_IFIELDS.forEach(([k, , al]) => {   // 先找完全一樣的欄名，再找包含的
@@ -2530,6 +2565,10 @@ function docImport() {
     if (t.id === "im_f") { const big = [...t.files].filter(f => f.size > 20 * 1048576); st.files = st.files.concat([...t.files].filter(f => f.size <= 20 * 1048576)); if (big.length) toast("超過 20MB 的檔案沒有加入：" + big.map(f => f.name).join("、")); return paint(); }
     if (t.dataset.mp) { st.map[t.dataset.mp] = t.value; build(); return paint(); }
     if (t.id === "im_dup") { st.dup = t.value; return paint(); }
+    if (t.id === "im_allt") { st.allTarget = t.value; build(); return paint(); }
+    if (t.id === "im_rest") { st.rest = t.checked; build(); return paint(); }
+    if (t.dataset.off != null) { st.off[t.dataset.off] = t.checked; return paint(); }
+    if (t.dataset.ru) { st.rule[t.dataset.ru] = t.type === "checkbox" ? t.checked : t.value.trim(); build(); return paint(); }
     if (t.dataset.as != null) { st.assign[t.dataset.as] = t.value; return paint(); }
   });
   d.addEventListener("click", async e => {
@@ -2555,7 +2594,7 @@ function docImport() {
     if (e.target.closest("[data-imgo]") && !st.busy) {
       st.busy = true;
       const prog = t => { const p = d.querySelector("#im_prog"); if (p) p.innerHTML = '<span class="spin"></span> ' + t; };
-      const run = st.items.filter(willRun), res = {added: 0, updated: 0, skipped: st.items.filter(it => !willRun(it)).map(it => ({i: it.i, reason: it.err || "已存在（" + it.ex.no + "）"})), files: 0, fail: [], rows: null};
+      const run = st.items.filter(willRun), res = {added: 0, updated: 0, skipped: st.items.filter(it => !willRun(it)).map(it => ({i: it.i, reason: it.err || (st.off[it.i] ? "選了不要匯入" : "已存在（" + it.ex.no + "）")})), files: 0, fail: [], rows: null};
       const ids = {};
       try {
         for (let k = 0; k < run.length; k += 100) {
@@ -2566,8 +2605,8 @@ function docImport() {
           res.rows = r.rows; DC.rows = r.rows;
         }
         const jobs = [];
-        st.files.forEach((f, fi) => { const id = ids[st.assign[fi]]; if (id) jobs.push(["file", id, f]); });
-        run.forEach(it => { const id = ids[it.i]; if (!id) return; const have = ((DC.rows.find(r => r.id === id) || {}).files || []).map(x => x.id); it.links.forEach(u => { if (!have.some(h => u.includes(h))) jobs.push(["link", id, u]); }); });
+        st.files.forEach((f, fi) => { const id = ids[st.assign[fi]]; if (!id) return; const row = DC.rows.find(r => r.id === id) || {}; if ((row.files || []).some(x => x.orig === f.name && +x.size === f.size)) return; jobs.push(["file", id, f]); });   // 同一個檔案上傳過就略過
+        run.forEach(it => { const id = ids[it.i]; if (!id) return; const have = ((DC.rows.find(r => r.id === id) || {}).files || []).flatMap(x => [x.id, x.src]).filter(Boolean); it.links.forEach(u => { if (!have.some(h => u.includes(h))) jobs.push(["link", id, u]); }); });   // 同一個雲端檔案已經複製過就不再複製
         for (let j = 0; j < jobs.length; j++) {
           const [kind, id, x] = jobs[j];
           prog(`上傳附件到雲端 ${j + 1} / ${jobs.length}`);
@@ -2597,7 +2636,7 @@ function docDrawer(r, dir, replyOf) {
   const canReply = r.dir === "收文" && (full || mine);
   let dis = (full || (isNew && replyOf)) ? "" : "disabled";
   const ppl = (DC.people || []).slice();
-  if (r.owner && !ppl.some(p => p.email === r.owner)) ppl.push({email: r.owner, name: r.owner});
+  if (r.owner && !ppl.some(p => p.email === r.owner)) ppl.push({email: r.owner, name: r.owner, rec: !r.owner.includes("@")});
   const d = document.createElement("div");
   d.className = "drawer";
   const paint = () => {
@@ -2621,7 +2660,7 @@ function docDrawer(r, dir, replyOf) {
     </div>
     <label class="fld">${out ? "受文者（寄給誰）" : "來文單位（誰寄來的）"}<input id="g_party" value="${esc(r.party)}" ${dis} placeholder="${out ? "例如：○○律師事務所" : "例如：臺北市政府警察局士林分局"}"></label>
     <div class="row2">
-      <label class="fld">承辦人（收提醒信）<select id="g_owner" ${dis}><option value="">未指定（寄給行政主管）</option>${ppl.map(p => `<option value="${esc(p.email)}"${p.email === r.owner ? " selected" : ""}>${esc(p.name)}｜${esc(p.email)}</option>`).join("")}</select></label>
+      <label class="fld">承辦人（收提醒信）<select id="g_owner" ${dis}><option value="">未指定（寄給行政主管）</option>${ppl.map(p => `<option value="${esc(p.email)}"${p.email === r.owner ? " selected" : ""}>${p.rec ? esc(p.name) + "（只做紀錄，不寄提醒）" : esc(p.name) + "｜" + esc(p.email)}</option>`).join("")}</select></label>
       <label class="fld">狀態<select id="g_status" ${touch ? "" : "disabled"}>${DC.statuses.map(x => `<option${x === r.status ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
     </div>
     <div class="row2">
