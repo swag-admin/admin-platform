@@ -417,6 +417,13 @@ header nav .nbadge{margin-left:auto;background:#FF5A5F;color:#fff;font-size:11px
 .lg-item .b{white-space:pre-wrap;font-size:13.5px;line-height:1.7;color:var(--fg2,inherit)}
 .lg-item .new{background:#FF5A5F;color:#fff;font-size:11px;border-radius:6px;padding:0 6px;font-weight:700}
 @media (max-width:640px){.lg-item{grid-template-columns:1fr}.lg-item .d{padding:0}}
+.fld-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:18px}
+.fld-h .btn.link{font-size:12px;padding:0;line-height:1;height:auto;min-height:0}
+.cb{position:relative}
+.cb>input{width:100%}
+.cb-list{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.14);max-height:300px;overflow:auto;padding:4px}
+.cb-list button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:8px;font:inherit;font-size:14px;color:var(--fg);cursor:pointer}
+.cb-list button:hover,.cb-list button.on{background:var(--accent-soft,#e0f5f1)}
 </style>
 </head>
 <body>
@@ -2269,7 +2276,7 @@ function docFileName(v, orig, n, kind) {
   return base + (kind === "receipt" ? "_掛號收執聯" : (n > 0 ? "_" + (n + 1) : "")) + ext;
 }
 const rocDate = d => { if (!d) return ""; const [y, m, dd] = d.split("-").map(Number); return `${y - 1911}年${m}月${dd}日`; };
-const dcName = e => { if (!e) return "未指定"; const p = (DC.people || []).find(x => x.email === e); return p ? p.name : e.split("@")[0]; };
+const dcName = e => { if (!e) return "未指定"; const p = (DC.people || []).find(x => x.email === e) || ((JYE && JYE.rows) || []).find(x => String(x.email || "").toLowerCase() === e); return p ? p.name : e.split("@")[0]; };
 function docTable() { const t = today(); docTableDraw(t, docFiltered()); }
 /** 目前篩選條件下的函文（表格和匯出共用） */
 function docFiltered() {
@@ -2440,6 +2447,7 @@ function docCat(v) {
 const docKey = r => { const n = x => String(x || "").replace(/\s+/g, ""); return n(r.refNo) ? n(r.refNo) + "|" + n(r.subject).slice(0, 15) : String(r.date || "") + "|" + n(r.party) + "|" + n(r.subject); };
 const digits = s => (String(s || "").match(/\d{5,}/g) || []).sort((a, b) => b.length - a.length)[0] || "";
 function docImport() {
+  if (!JYE) jyEmps().catch(() => {});   // 承辦人姓名要對到資產系統的員工
   const st = {step: 0, sheet: null, sheets: [], head: [], body: [], map: {}, files: [], dup: "skip", items: [], assign: {}, busy: false, done: null, rest: true, allTarget: "公司", hl: {}, off: {},
     rule: {on: true, kw: "警察", from: "2026-05-19", owner: "Lemon Lin"}};   // 承辦人規則：單位或類別有關鍵字、日期在某天以後 → 指定承辦人
   const d = document.createElement("div");
@@ -2465,6 +2473,7 @@ function docImport() {
       it.err = !it.date ? "日期空白或看不懂" : !it.subject ? "沒有主旨" : "";
       const R = st.rule;
       if (R.on && R.kw && R.owner && (String(v.party || "") + " " + String(v.category || "")).includes(R.kw) && (!R.from || (it.date && it.date >= R.from))) { it.owner = R.owner; it.ruled = true; }
+      if (it.owner && !it.owner.includes("@")) { const c = docOwnerCands().find(x => x.name.toLowerCase() === it.owner.toLowerCase()); if (c) it.owner = c.email; }   // 姓名對到資產系統或平台成員：改用 Email
       const k = docKey(it);   // 同一個檔案裡出現兩次：只匯第一次
       if (!it.err && seen[k] != null) it.err = `檔案裡重複（和第 ${seen[k] + 2} 列一樣）`; else if (!it.err) seen[k] = i;
       it.warn = it.target && !docTargets().includes(it.target) ? `相關對象「${it.target}」不在選項裡，會放進「其他」` : "";
@@ -2507,7 +2516,7 @@ function docImport() {
       body = `<p class="note">平台先自動對應，對錯了可以改；用不到的欄位選「（不匯入）」。</p>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 10px;align-items:center">${DOC_IFIELDS.map(([k, n]) => `<span>${n}${k === "date" || k === "subject" ? ' <span class="note">必填</span>' : ""}</span><select data-mp="${k}"><option value="">（不匯入）</option>${st.head.map((h, i) => `<option value="${i}"${String(st.map[k]) === String(i) ? " selected" : ""}>${esc(h || "第 " + (i + 1) + " 欄")}</option>`).join("")}</select>`).join("")}</div>
         ${st.map.target === "" || st.map.target == null ? `<div style="display:flex;gap:8px;align-items:center;margin:12px 0 0;flex-wrap:wrap"><b>這張表沒有相關對象欄，全部設為</b><select id="im_allt" style="width:auto">${docTargets().map(t => `<option${t === st.allTarget ? " selected" : ""}>${esc(t)}</option>`).join("")}</select><span class="note">（例如 Allan 那張表就選 Allan）</span></div>` : ""}
-        ${(() => { const R = st.rule, n = st.items.filter(it => it.ruled && !it.err).length, o = R.owner.trim(), okO = !o || o.includes("@") || (DC.people || []).some(p => p.name === o);
+        ${(() => { const R = st.rule, n = st.items.filter(it => it.ruled && !it.err).length, o = R.owner.trim(), okO = !o || o.includes("@") || docOwnerCands().some(p => p.name.toLowerCase() === o.toLowerCase());
           return `<div class="card" style="margin-top:12px;padding:12px"><label class="check" style="margin:0"><input type="checkbox" data-ru="on" ${R.on ? "checked" : ""}> <b>承辦人規則</b><span class="note">　符合的 ${n} 筆</span></label>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px">單位或類別有<input data-ru="kw" value="${esc(R.kw)}" style="width:7em">日期在<input type="date" data-ru="from" value="${esc(R.from)}" style="width:auto">（含）以後 → 承辦人<input data-ru="owner" value="${esc(R.owner)}" placeholder="姓名或 Email" style="width:14em"></div>
           ${okO ? "" : `<div class="note" style="margin-top:6px">「${esc(o)}」不是平台成員：承辦人欄會記這個名字，但不會寄提醒信（回覆期限到了改寄行政主管）</div>`}</div>`; })()}
@@ -2628,6 +2637,48 @@ function docImport() {
   document.body.appendChild(d);
 }
 
+/* ---------- 承辦人：資產系統的員工＋平台成員，打一個字就能搜尋 ---------- */
+function docOwnerCands() {
+  const out = [], seen = new Set();
+  (DC.people || []).forEach(p => { const k = String(p.email || "").toLowerCase(); if (k && !seen.has(k)) { seen.add(k); out.push({name: p.name, email: k, dept: "", member: true}); } });
+  ((JYE && JYE.rows) || []).filter(e => e.active !== false).forEach(e => { const k = String(e.email || "").toLowerCase(); if (k && seen.has(k)) { const o = out.find(x => x.email === k); if (o && !o.dept) o.dept = e.dept || ""; return; } if (k) seen.add(k); out.push({name: e.name || k, email: k, dept: e.dept || "", member: false}); });
+  return out;
+}
+function docOwnerNote(v) {
+  if (!v) return "未指定：回覆期限到了寄給行政主管";
+  return String(v).includes("@") ? "會收到到期提醒信" : "只做紀錄，不寄提醒信";
+}
+/** 承辦人下拉搜尋：box 是 .cb 外框 */
+function docOwnerBox(box, onPick) {
+  const q = box.querySelector("#g_owner_q"), h = box.querySelector("#g_owner"), list = box.querySelector(".cb-list");
+  if (!q || q.disabled) return;
+  let hits = [], at = -1;
+  const draw = () => {
+    const t = q.value.trim().toLowerCase();
+    hits = docOwnerCands().filter(c => !t || (c.name + " " + c.email + " " + c.dept).toLowerCase().includes(t)).slice(0, 12);
+    list.innerHTML = `<button type="button" data-cb="">未指定</button>` + hits.map((c, i) => `<button type="button" data-cb="${i}"${i === at ? ' class="on"' : ""}><b>${esc(c.name)}</b><span class="note">${esc([c.dept, c.email].filter(Boolean).join("・"))}</span></button>`).join("")
+      + (t && !hits.length ? `<div class="note" style="padding:8px 10px">找不到「${esc(q.value.trim())}」：按 Enter 直接用這個名字（只做紀錄）</div>` : "");
+    list.hidden = false;
+  };
+  const pick = c => { h.value = c ? c.email || c.name : ""; q.value = c ? c.name : ""; list.hidden = true; onPick(h.value); };
+  q.addEventListener("focus", () => { at = -1; draw(); });
+  q.addEventListener("input", () => { at = -1; draw(); });
+  q.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = Math.max(0, Math.min(hits.length - 1, at + (e.key === "ArrowDown" ? 1 : -1))); draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); const t = q.value.trim(); if (at >= 0 && hits[at]) pick(hits[at]); else if (hits.length === 1) pick(hits[0]); else if (t) { const ex = docOwnerCands().find(c => c.name.toLowerCase() === t.toLowerCase()); pick(ex || {name: t, email: ""}); } else pick(null); }
+    else if (e.key === "Escape") list.hidden = true;
+  });
+  list.addEventListener("mousedown", e => { const b = e.target.closest("[data-cb]"); if (!b) return; e.preventDefault(); pick(b.dataset.cb === "" ? null : hits[+b.dataset.cb]); });
+  q.addEventListener("blur", () => setTimeout(() => {   // 打了名字沒選：完全相同的就選它，否則當成只做紀錄的名字
+    list.hidden = true;
+    const t = q.value.trim(), cur = docOwnerCands().find(c => (c.email || c.name) === h.value);
+    if (!t) { if (h.value) pick(null); return; }
+    if (cur && cur.name === t) return;
+    if (!cur && h.value === t) return;
+    const ex = docOwnerCands().find(c => c.name.toLowerCase() === t.toLowerCase());
+    pick(ex || {name: t, email: ""});
+  }, 150));
+}
 function docDrawer(r, dir, replyOf) {
   let isNew = !r;
   const full = DC.canEdit, mine = r && r.owner === DC.me, touch = full || mine;
@@ -2651,7 +2702,7 @@ function docDrawer(r, dir, replyOf) {
       <label class="fld">類別<select id="g_cat" ${dis}>${DC.cats.map(c => `<option${c === r.category ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
     </div>
     <div class="row2">
-      <label class="fld">相關對象${full ? ' <button type="button" class="btn link" data-tgedit style="font-size:12px">編輯選項</button>' : ""}<select id="g_target" ${dis}>${docTargets().concat(docTargets().includes(r.target || "公司") ? [] : [r.target]).map(c => `<option${c === (r.target || "公司") ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+      <label class="fld"><span class="fld-h">相關對象${full ? '<button type="button" class="btn link" data-tgedit>編輯選項</button>' : ""}</span><select id="g_target" ${dis}>${docTargets().concat(docTargets().includes(r.target || "公司") ? [] : [r.target]).map(c => `<option${c === (r.target || "公司") ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
       <label class="fld">相關人員或事項<input id="g_person" value="${esc(r.person || "")}" ${dis} placeholder="例如：主播 小薰、員工 陳小明、勞動檢查"></label>
     </div>
     <div class="row2">
@@ -2660,7 +2711,7 @@ function docDrawer(r, dir, replyOf) {
     </div>
     <label class="fld">${out ? "受文者（寄給誰）" : "來文單位（誰寄來的）"}<input id="g_party" value="${esc(r.party)}" ${dis} placeholder="${out ? "例如：○○律師事務所" : "例如：臺北市政府警察局士林分局"}"></label>
     <div class="row2">
-      <label class="fld">承辦人（收提醒信）<select id="g_owner" ${dis}><option value="">未指定（寄給行政主管）</option>${ppl.map(p => `<option value="${esc(p.email)}"${p.email === r.owner ? " selected" : ""}>${p.rec ? esc(p.name) + "（只做紀錄，不寄提醒）" : esc(p.name) + "｜" + esc(p.email)}</option>`).join("")}</select></label>
+      <div class="fld">承辦人<div class="cb"><input id="g_owner_q" value="${esc(r.owner ? dcName(r.owner) : "")}" placeholder="打一個字就能搜尋（資產系統的員工）" autocomplete="off" ${dis}><input type="hidden" id="g_owner" value="${esc(r.owner || "")}" ${dis}><div class="cb-list" hidden></div></div><span class="note" id="g_owner_n">${docOwnerNote(r.owner)}</span></div>
       <label class="fld">狀態<select id="g_status" ${touch ? "" : "disabled"}>${DC.statuses.map(x => `<option${x === r.status ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
     </div>
     <div class="row2">
@@ -2685,6 +2736,8 @@ function docDrawer(r, dir, replyOf) {
     if (up2) up2.onchange = () => upload([...up2.files], "receipt");
     const pk = d.querySelector("#g_pick");
     if (pk) { pk.onchange = () => { pending.push(...[...pk.files].filter(f => f.size <= 20 * 1048576 || (toast(`${f.name} 超過 20MB`), false))); pk.value = ""; drawPending(); }; drawPending(); }
+    { const ob = d.querySelector(".cb"); if (ob) docOwnerBox(ob, v => { const n = d.querySelector("#g_owner_n"); if (n) n.textContent = docOwnerNote(v); }); }
+    if (!JYE && d.querySelector("#g_owner_q") && !d.querySelector("#g_owner_q").disabled) jyEmps().catch(() => {});   // 背景讀資產系統的員工名單（讀過會記住）
   };
   let pending = [];
   const curVals = () => { const g = id => { const x = d.querySelector(id); return x ? x.value : ""; }; return {date: g("#g_date"), dir: r.dir, company: g("#g_co"), party: g("#g_party"), refNo: g("#g_ref"), person: g("#g_person"), subject: g("#g_subject"), replyTo: r.replyTo}; };
