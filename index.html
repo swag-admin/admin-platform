@@ -405,6 +405,18 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri-line
   .kpi{padding:12px;gap:2px 10px}.kpi .ic{width:36px;height:36px}
   .hello{padding:18px 20px}
 }
+/* 側邊欄分類標題：加粗＋下方分隔線（2026-12） */
+header nav .grp{font-size:13px;font-weight:700;color:#fff;letter-spacing:.06em;margin:18px 8px 6px;padding:0 4px 6px;border-bottom:1px solid rgba(255,255,255,.22)}
+header nav .grp:first-child{margin-top:4px}
+header nav .nbadge{margin-left:auto;background:#FF5A5F;color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px;text-align:center}
+.lg-list{display:flex;flex-direction:column;gap:10px}
+.lg-month{font-size:13px;font-weight:700;color:var(--muted);margin:14px 2px 0}
+.lg-item{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:84px 1fr auto;gap:4px 14px;align-items:start}
+.lg-item .d{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;padding-top:2px}
+.lg-item h3{margin:0 0 4px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lg-item .b{white-space:pre-wrap;font-size:13.5px;line-height:1.7;color:var(--fg2,inherit)}
+.lg-item .new{background:#FF5A5F;color:#fff;font-size:11px;border-radius:6px;padding:0 6px;font-weight:700}
+@media (max-width:640px){.lg-item{grid-template-columns:1fr}.lg-item .d{padding:0}}
 </style>
 </head>
 <body>
@@ -476,9 +488,9 @@ const MODULES = [
   {id: "pt", name: "PT 排班", show: p => p.work !== "—"},
   {id: "sop", name: "SOP", show: p => p.work !== "—"},
   {id: "vendors", name: "廠商資訊", show: p => p.work !== "—"},
-  {id: "mail", name: "郵件收發", show: p => p.work !== "—"},
+  {id: "mail", name: "郵件包裹", show: p => p.work !== "—"},
   {id: "contracts", name: "合約管理系統", show: p => p.contracts !== "—"},
-  {id: "docs", name: "公文收發", show: p => p.docs !== "—"},
+  {id: "docs", name: "公文函件", show: p => p.docs !== "—"},
   {id: "legal", name: "法務期限", hidden: true, show: p => p.legal !== "—"},
   {id: "journey", name: "員工旅程", show: p => !!p.journey && p.journey !== "—"},
   {id: "vcard", name: "虛擬卡", show: p => p.isAdmin || p.work === "正職"},
@@ -488,6 +500,7 @@ const MODULES = [
   {id: "settings", name: "權限設定", show: p => p.isAdmin},
   {id: "notify", name: "通知設定", show: p => p.isAdmin || isFT(p)},
   {id: "integrations", name: "整合設定", show: p => p.isAdmin},
+  {id: "changelog", name: "更新紀錄", show: () => true},
   {id: "worksettings", hidden: true, parent: "notify", show: p => isFT(p)},
   {id: "duties", hidden: true, parent: "work", show: p => isFT(p)},
   {id: "expense", hidden: true, parent: "work", show: p => isFT(p)},
@@ -569,13 +582,30 @@ function loadInteg(retry) {
     const changed = JSON.stringify(r) !== JSON.stringify(ME.integ);
     ME.integ = r;
     try { localStorage.setItem("pf_me", JSON.stringify(ME)); } catch (e) {}
-    if (changed) renderNav();
+    if (changed) { renderNav(); if ($("#homeLog")) $("#homeLog").innerHTML = logBanner(); }
   }).catch(() => { if (!retry) setTimeout(() => loadInteg(true), 3000); });   // 讀取失敗（網路不穩）3 秒後再試一次
 }
 
-const NAV_GROUPS = [["總覽", ["home"]], ["工作台", ["@todo", "work", "pt", "sop"]], ["行政作業", ["mail", "journey", "vcard", "docs", "boss", "vendors", "info"]], ["已整合系統", ["@booking", "assets", "contracts", "@software", "@fixedfee", "@*"]], ["系統", ["settings", "notify", "integrations"]]];
+/* 側邊欄依用途分類；外部系統放進「整合設定」選的分類（@g:分類），沒選的放「其他系統」 */
+const NAV_GROUPS = [["總覽", ["home"]], ["我的工作", ["@todo", "work", "pt", "sop"]], ["財務與請款", ["vcard", "@g:finance"]], ["合約與文件", ["contracts", "docs", "info", "@g:docs"]],
+  ["人員", ["journey", "@g:people"]], ["辦公室", ["mail", "vendors", "@g:office"]], ["設備與帳號", ["assets", "@g:it"]], ["老闆專區", ["boss"]], ["其他系統", ["@*"]], ["系統", ["settings", "notify", "integrations", "changelog"]]];
+const LINK_GROUPS = [["finance", "財務與請款"], ["docs", "合約與文件"], ["people", "人員"], ["office", "辦公室"], ["it", "設備與帳號"], ["other", "其他系統"]];
+/** 外部系統放哪個分類：整合設定有選就照選的；舊的設定沒選過，依名稱猜 */
+function linkGroup(l) {
+  if (l.group && LINK_GROUPS.some(g => g[0] === l.group)) return l.group;
+  const known = {fixedfee: "finance", booking: "office", software: "it"};
+  if (known[l.id]) return known[l.id];
+  const n = String(l.name || "");
+  if (/請款|報價|費用|零用金|報銷|預算|發票|付款/.test(n)) return "finance";
+  if (/合約|文件|公文|用印/.test(n)) return "docs";
+  if (/員工|人事|到職|離職|名片/.test(n)) return "people";
+  if (/會議室|郵件|包裹|廠商|訂餐|辦公室/.test(n)) return "office";
+  if (/軟體|設備|資產|帳號|電腦/.test(n)) return "it";
+  return "other";
+}
 const SVG_I = {"home": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/><path d=\"M10 21v-6h4v6\"/></svg>", "work": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\"/><path d=\"m8 12 3 3 5-6\"/></svg>", "pt": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>", "sop": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z\"/><path d=\"M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z\"/></svg>", "mail": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 12h-6l-2 3h-4l-2-3H2\"/><path d=\"M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z\"/></svg>", "journey": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15.5 8.5-2 5-5 2 2-5z\"/></svg>", "assets": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"11\" rx=\"2\"/><path d=\"M2 20h20\"/></svg>", "vendors": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9l1.5-5h15L21 9\"/><path d=\"M4 9v11h16V9\"/><path d=\"M9 20v-6h6v6\"/></svg>", "contracts": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M8 13h8M8 17h5\"/></svg>", "docs": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m3 7 9 6 9-6\"/></svg>", "legal": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v18M7 21h10M5 7h14\"/><path d=\"m5 7-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z\"/></svg>", "info": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>", "settings": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1\"/><circle cx=\"15\" cy=\"6\" r=\"2\"/><circle cx=\"9\" cy=\"12\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/></svg>", "warn": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3 2 20h20z\"/><path d=\"M12 10v4M12 17v.5\"/></svg>"};
 const NAV_ICON = Object.assign({}, SVG_I, {
+  changelog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>',
   boss: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v12H4z"/><path d="M9 8V5h6v3M4 13h16"/></svg>',
   vcard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -610,13 +640,14 @@ function renderNav() {
   const cur = (MODULES.find(m => m.id === view) || {}).parent || view;
   const nm = m => typeof m.name === "function" ? m.name(ME.perm) : m.name;
   const used = new Set();
-  const btn = m => `<button data-go="${m.id}" aria-current="${m.id === cur}"><i>${NAV_ICON[m.id] || "•"}</i>${nm(m)}</button>` +
+  const btn = m => `<button data-go="${m.id}" aria-current="${m.id === cur}"><i>${NAV_ICON[m.id] || "•"}</i>${nm(m)}${m.id === "changelog" && logUnread().length ? `<span class="nbadge">${logUnread().length}</span>` : ""}</button>` +
     (m.id === "work" && isFT(ME.perm) && cur === "work" ? [["work", "工作清單"], ["duties", "工作分配"], ["monthly", "每月固定事項"]].filter(([id]) => allowed(id)).map(([id, n]) => `<button class="sub" data-go="${id}" aria-current="${view === id}">${n}</button>`).join("") : "");
   const links = extLinks(), usedL = new Set();
   const lnk = l => l.embed ? `<button data-go="x-${esc(l.id)}" aria-current="${view === "x-" + l.id}"><i>${NAV_ICON[l.icon] || EXT_ICON}</i>${esc(l.name)}</button>` : `<a class="ext" href="${esc(l.url)}" target="_blank" rel="noopener"><i>${NAV_ICON[l.icon] || EXT_ICON}</i>${esc(l.name)}<span class="go">${EXT_ICON}</span></a>`;
   const groupHtml = ([g, ids]) => {
     const parts = ids.map(id => {
-      if (id === "@*") return links.filter(l => !usedL.has(l.id) && l.id !== "todo" && !ids.includes("@" + l.id)).map(l => { usedL.add(l.id); return lnk(l); }).join("");   // 整合設定新增的系統
+      if (id === "@*") return links.filter(l => !usedL.has(l.id) && l.id !== "todo").map(l => { usedL.add(l.id); return lnk(l); }).join("");   // 沒有分類的外部系統
+      if (id.startsWith("@g:")) return links.filter(l => !usedL.has(l.id) && l.id !== "todo" && linkGroup(l) === id.slice(3)).map(l => { usedL.add(l.id); return lnk(l); }).join("");
       if (id[0] === "@") { const l = links.find(x => x.id === id.slice(1)); if (!l) return ""; usedL.add(l.id); return lnk(l); }
       const m = MODULES.find(x => x.id === id);
       if (!m || m.hidden || !m.show(ME.perm)) return "";
@@ -658,7 +689,7 @@ function route() {
   if (isFrame) return showFrame(id);
   const sec = document.createElement("section");
   main.appendChild(sec);
-  ({home: renderHome, legal: renderLegal, docs: renderDocs, journey: renderJourney, info: renderInfo, settings: renderSettings, notify: renderNotify, integrations: renderInteg, monthly: renderMonthly, vcard: renderVcard, boss: renderBoss})[id](sec);
+  ({home: renderHome, legal: renderLegal, docs: renderDocs, journey: renderJourney, info: renderInfo, settings: renderSettings, notify: renderNotify, integrations: renderInteg, changelog: renderLog, monthly: renderMonthly, vcard: renderVcard, boss: renderBoss})[id](sec);
 }
 
 function showFrame(id) {
@@ -1324,7 +1355,7 @@ async function vcNotify(cardId, q) {
   const noSid = P.to.some(t => !t.slackId);
   d.querySelector(".panel").innerHTML = `<div class="hdr"><h2>${q ? "每季使用確認：Slack 通知" : "Slack 通知申請人"}</h2><button class="btn small" data-x>關閉</button></div>
     <div class="note">${esc(P.card.last4 + "　" + P.card.name)}${P.card.end ? "・到期 " + showDate(P.card.end) : ""}${P.card.notifiedAt ? `・上次通知 ${showDate(P.card.notifiedAt)}` : ""}</div>
-    ${P.dmReady ? "" : '<div class="banner err">還沒有設定 Slack 私訊，請先到工作台「郵件收發 › 通知設定」設定，或勾選下方「改寄 Email」。</div>'}
+    ${P.dmReady ? "" : '<div class="banner err">還沒有設定 Slack 私訊，請先到工作台「郵件包裹 › 通知設定」設定，或勾選下方「改寄 Email」。</div>'}
     <div class="fld">收件人${P.to.length ? P.to.map((t, i) => `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px">
       <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-nto="${i}" ${t.email || t.slackId ? "checked" : ""} style="width:auto"> ${esc(t.name || "（沒有名字）")} <span class="chip">${esc(t.role)}</span></label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><input data-nemail="${i}" type="email" value="${esc(t.email)}" placeholder="Email"><input data-nsid="${i}" value="${esc(t.slackId)}" placeholder="Slack 成員 ID（U 開頭）"></div>
@@ -1764,7 +1795,7 @@ async function renderInteg(sec) {
 function renderInteg0(sec) {
   const st = ME.integ || {};
   IG = {links: allLinks().map(l => Object.assign({}, l)), todo: Object.assign({mode: "builtin", url: ""}, st.todo || {}), ver: String(st.ver || "")};
-  sec.innerHTML = `<div class="toolbar"><h2>整合設定</h2><span class="note">同事已建置的系統以連結方式整合（顯示在側邊欄「已整合系統」）</span><span class="sp"></span><button class="btn primary" id="igSave">儲存設定</button></div>
+  sec.innerHTML = `<div class="toolbar"><h2>整合設定</h2><span class="note">同事已建置的系統以連結方式整合（顯示在側邊欄你選的分類，名稱旁有 ↗）</span><span class="sp"></span><button class="btn primary" id="igSave">儲存設定</button></div>
     <div id="igMsg"></div>
     <div class="card ig-card"><div class="ig-hd"><span class="ig-ic">${NAV_ICON.work}</span><div class="ig-tt"><b>工作待辦</b><div class="note">目前使用平台內建的工作待辦；之後若改用主管建置的待辦系統，切換成「外部系統」並填網址即可，側邊欄會多一個連結</div></div>
       <div class="subtabs ig-seg" id="igTodo"><button data-tm="builtin">平台內建</button><button data-tm="external">外部系統</button></div></div>
@@ -1775,7 +1806,7 @@ function renderInteg0(sec) {
       <div class="card ig-card"><div class="ig-hd"><span class="ig-ic" style="--ic:#4A154B">${NAV_ICON.notify}</span><div class="ig-tt"><b>Slack 通知</b><div class="note">週報、固定費用提醒發到頻道；指派、留言、郵件領取私訊本人。網址存在後端，不會出現在試算表。</div></div></div>
         <button class="btn small" data-go="worksettings" style="margin-top:12px">前往 Slack 設定 →</button></div>
     </div>
-    <h3 class="ig-h3">已整合系統</h3>
+    <h3 class="ig-h3">外部系統</h3>
     <div class="grid ig-three" id="igSys"></div>
     <div class="note" style="margin-top:12px">資產管理系統、合約管理系統是平台內建的模組，開放對象在「權限設定」調整。</div>`;
   const paintTodo = () => { sec.querySelectorAll("[data-tm]").forEach(b => b.setAttribute("aria-current", String(b.dataset.tm === IG.todo.mode))); $("#igTodoUrl").hidden = IG.todo.mode !== "external"; };
@@ -1792,6 +1823,7 @@ function igDraw() {
   const card = (l, i) => `<div class="card ig-card ig-sys" data-i="${i}">
     <div class="ig-hd"><span class="ig-ic">${NAV_ICON[l.icon] || EXT_ICON}</span><div class="ig-tt"><input class="ig-name" data-k="name" value="${esc(l.name)}" placeholder="系統名稱"><input class="ig-desc note" data-k="desc" value="${esc(l.desc || "")}" placeholder="簡短說明"></div>${l.url ? '<span class="chip green">已連結</span>' : '<span class="chip">未設定</span>'}</div>
     <label class="fld">系統網址<input data-k="url" type="url" value="${esc(l.url || "")}" placeholder="https://..."></label>
+    <label class="fld">放在側邊欄哪個分類<select data-k="group">${LINK_GROUPS.map(([k, n]) => `<option value="${k}"${linkGroup(l) === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
     <div class="fld">開啟方式<div class="ig-chks"><label class="check"><input type="radio" name="emb${i}" data-emb="1" ${l.embed ? "checked" : ""}> 在平台內開啟</label><label class="check"><input type="radio" name="emb${i}" data-emb="0" ${l.embed ? "" : "checked"}> 開新分頁</label></div></div>
     <div class="fld">開放對象<div class="ig-chks"><label class="check"><input type="checkbox" checked disabled> 管理員</label>${ROLE_OPTS.map(([k, n]) => `<label class="check"><input type="checkbox" data-role="${k}" ${(l.roles || ["ft", "pt"]).includes(k) ? "checked" : ""}> ${n}</label>`).join("")}</div></div>
     <div class="ig-foot">${l.url ? `<a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener">測試開啟 ↗</a>` : ""}<span class="sp"></span><button class="btn small danger" data-rm="${i}">移除</button></div></div>`;
@@ -1815,7 +1847,7 @@ function igDraw() {
 }
 async function igSave() {
   const b = $("#igSave");
-  const links = IG.links.filter(l => l.name || l.url).map(l => ({id: l.id, name: l.name || "未命名系統", desc: l.desc || "", url: l.url || "", icon: l.icon || "", roles: l.roles || ["ft"], embed: !!l.embed}));
+  const links = IG.links.filter(l => l.name || l.url).map(l => ({id: l.id, name: l.name || "未命名系統", desc: l.desc || "", url: l.url || "", icon: l.icon || "", roles: l.roles || ["ft"], embed: !!l.embed, group: linkGroup(l)}));
   if (links.some(l => l.url && !/^https:\/\//.test(l.url))) return toast("網址要以 https:// 開頭");
   if (IG.todo.mode === "external" && !/^https:\/\//.test(IG.todo.url = $("#igTodoU").value.trim())) return toast("請填外部待辦系統的網址（https://）");
   b.disabled = true;
@@ -1832,11 +1864,103 @@ async function igSave() {
 /* ================= 首頁 ================= */
 
 
+/* ================= 更新紀錄 ================= */
+let logF = "all";
+const LOG_STATUS = [["已上線", "green"], ["開發中", "amber"], ["修正", "blue"]];
+const LOG_SEED = [
+  {date: "2026-12-03", status: "已上線", title: "側邊欄重新分類", body: "側邊欄依用途分成：我的工作、財務與請款、合約與文件、人員、辦公室、設備與帳號、老闆專區、系統。\n外部系統後面有 ↗；管理員在「整合設定」可以選每個外部系統放在哪一類。\n「郵件」改名「郵件包裹」、「公文」改名「公文函件」。"},
+  {date: "2026-12-03", status: "已上線", title: "工作清單新版：個人清單、團隊總表、看板", body: "工作台 › 工作清單預設是「個人清單」：點上面的人名切換，依逾期、進行中、未開始、等待中／待討論、已完成分段，點左邊圓圈就完成。\n「團隊總表」一次看每個人有幾件逾期、進行中；點格子會跳到那個人的清單。\n「看板」保留原本可以拖拉的版本。例行事項預設不顯示，勾「顯示例行事項」才會出現。"},
+  {date: "2026-12-03", status: "已上線", title: "新增「更新紀錄」", body: "平台有新功能或修正都會記在這裡（側邊欄 › 系統 › 更新紀錄）。有新的更新時，側邊欄會出現紅色數字，首頁上方也會提示。"}
+];
+const logKey = () => "pf_logseen_" + (ME ? ME.email : "");
+function logAll() { return ((ME && ME.integ && ME.integ.log) || []); }
+/** 還沒看過的更新：上次打開「更新紀錄」之後才新增的；第一次用的人算最近 14 天 */
+function logUnread() {
+  let seen = null;
+  try { seen = localStorage.getItem(logKey()); } catch (e) {}
+  if (!seen) { const d = new Date(Date.now() - 14 * 864e5); seen = d.toISOString().slice(0, 10); }
+  return logAll().filter(l => String(l.at || l.date) > seen);
+}
+function logSeen() {
+  const at = logAll().reduce((m, l) => String(l.at || "") > m ? String(l.at) : m, "");
+  try { localStorage.setItem(logKey(), at || new Date().toISOString().slice(0, 19)); } catch (e) {}
+}
+function logBanner() {
+  const u = logUnread();
+  if (!u.length) return "";
+  const t = u.slice(0, 3).map(l => esc(l.title)).join("、") + (u.length > 3 ? "…" : "");
+  return `<div class="banner" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span>✨ 有 ${u.length} 則新的更新：${t}</span><span class="sp" style="flex:1"></span><button class="btn small" data-go="changelog">看更新紀錄</button></div>`;
+}
+function renderLog(sec) {
+  const admin = ME.perm.isAdmin;
+  const unread = new Set(logUnread().map(l => l.id));
+  sec.innerHTML = `<div class="toolbar"><h2>更新紀錄</h2><span class="note">平台新功能、修正都記在這裡</span><span class="sp"></span>${admin ? '<button class="btn primary" id="lgAdd">＋ 新增一筆</button>' : ""}</div>
+    <div class="subtabs" id="lgTabs"></div><div id="lgBody"></div>`;
+  const draw = () => {
+    const all = logAll();
+    $("#lgTabs").innerHTML = [["all", "全部"]].concat(LOG_STATUS.map(x => [x[0], x[0]])).map(([k, n]) => `<button data-lf="${k}" aria-current="${logF === k}">${n}${k === "all" ? "" : ` <span class="note">${all.filter(l => l.status === k).length}</span>`}</button>`).join("");
+    const list = all.filter(l => logF === "all" || l.status === logF);
+    let lastM = "";
+    $("#lgBody").innerHTML = list.length ? `<div class="lg-list">${list.map(l => {
+      const m = l.date.slice(0, 7), head = m !== lastM ? `<div class="lg-month">${+m.slice(0, 4)} 年 ${+m.slice(5)} 月</div>` : "";
+      lastM = m;
+      const c = (LOG_STATUS.find(x => x[0] === l.status) || [, "teal"])[1];
+      return head + `<div class="lg-item"><span class="d">${esc(l.date.slice(5).replace("-", "/"))}</span><div><h3>${esc(l.title)}<span class="chip ${c}">${esc(l.status)}</span>${unread.has(l.id) ? '<span class="new">NEW</span>' : ""}</h3>${l.body ? `<div class="b">${esc(l.body)}</div>` : ""}</div>${admin ? `<button class="btn small" data-lge="${esc(l.id)}">編輯</button>` : "<span></span>"}</div>`;
+    }).join("")}</div>`
+      : `<div class="empty card">還沒有紀錄${admin && !all.length ? '<div style="margin-top:12px"><button class="btn" id="lgSeed">加入這次更新的 3 筆紀錄</button></div><div class="note" style="margin-top:6px">側邊欄重新分類、工作清單新版、新增更新紀錄；加入後可以再編輯</div>' : ""}</div>`;
+  };
+  draw();
+  logSeen(); renderNav();
+  sec.addEventListener("click", async e => {
+    const f = e.target.closest("[data-lf]");
+    if (f) { logF = f.dataset.lf; return draw(); }
+    if (e.target.closest("#lgAdd")) return logEdit(null, draw);
+    const ed = e.target.closest("[data-lge]");
+    if (ed) return logEdit(logAll().find(l => l.id === ed.dataset.lge), draw);
+    const sd = e.target.closest("#lgSeed");
+    if (sd) {
+      sd.disabled = true; sd.textContent = "加入中…";
+      try { for (const v of LOG_SEED) ME.integ.log = await PF.call("pf_apiChangelogSave", [v]); logSeen(); draw(); renderNav(); toast("已加入"); }
+      catch (err) { toast(err.message); sd.disabled = false; sd.textContent = "加入這次更新的 3 筆紀錄"; }
+    }
+  });
+  // 背景抓最新的（別人剛新增的也看得到）
+  PF.call("pf_apiInteg").then(r => { ME.integ = r; if (view === "changelog") { draw(); logSeen(); renderNav(); } }).catch(() => {});
+}
+function logEdit(it, after) {
+  const isNew = !it;
+  it = it || {date: today(), status: "已上線", title: "", body: ""};
+  const d = document.createElement("div");
+  d.className = "drawer";
+  d.innerHTML = `<div class="panel" role="dialog" aria-label="更新紀錄">
+    <div class="hdr"><h2>${isNew ? "新增更新紀錄" : "編輯更新紀錄"}</h2><button class="btn small" data-x>關閉</button></div>
+    <div class="row2"><label class="fld">日期<input id="lg_d" type="date" value="${esc(it.date)}"></label>
+      <label class="fld">狀態<select id="lg_s">${LOG_STATUS.map(([k]) => `<option${k === it.status ? " selected" : ""}>${k}</option>`).join("")}</select></label></div>
+    <label class="fld">標題<input id="lg_t" value="${esc(it.title)}" placeholder="例如：工作清單新增團隊總表"></label>
+    <label class="fld">說明（改了什麼、在哪裡、怎麼用）<textarea id="lg_b" rows="7">${esc(it.body)}</textarea></label>
+    <div class="note">儲存後所有人都看得到；新增的那一筆會讓大家的側邊欄出現紅色數字。</div>
+    <div class="foot">${isNew ? "" : '<button class="btn danger" data-del>刪除</button>'}<span class="sp"></span><button class="btn primary" data-save>${isNew ? "新增" : "儲存"}</button></div></div>`;
+  const save = async v => { ME.integ.log = await PF.call("pf_apiChangelogSave", [v]); logSeen(); d.remove(); after(); renderNav(); };
+  d.addEventListener("click", async e => {
+    if (e.target === d || e.target.closest("[data-x]")) return d.remove();
+    if (e.target.closest("[data-del]")) { if (!confirmDel(d)) return; try { await save({id: it.id, del: true}); toast("已刪除"); } catch (err) { toast(err.message); } return; }
+    if (e.target.closest("[data-save]")) {
+      const v = {id: it.id, date: d.querySelector("#lg_d").value, status: d.querySelector("#lg_s").value, title: d.querySelector("#lg_t").value.trim(), body: d.querySelector("#lg_b").value.trim()};
+      if (!v.title) return toast("請填寫標題");
+      try { await save(v); toast(isNew ? "已新增" : "已儲存"); } catch (err) { toast(err.message); }
+    }
+  });
+  document.body.appendChild(d);
+}
+/** 刪除要按兩次（不跳瀏覽器的確認視窗） */
+function confirmDel(d) { const b = d.querySelector("[data-del]"); if (b.dataset.sure) return true; b.dataset.sure = "1"; b.textContent = "再按一次確定刪除"; return false; }
+
 async function renderHome(sec) {
   const h = new Date().getHours();
   const hi = h < 11 ? "早安" : h < 18 ? "午安" : "晚安";
   const d = new Date();
   sec.innerHTML = `<div class="hello"><h2>${hi}，${esc(ME.name)}</h2><span class="note">${d.getMonth() + 1} 月 ${d.getDate()} 日（${WD[d.getDay()]}）</span><span class="note" id="homeSync" style="margin-left:auto"></span></div>
+    <div id="homeLog">${logBanner()}</div>
     <div id="homeBody"><div class="empty"><span class="spin"></span> 載入中…</div></div>`;
   // 先顯示上次的首頁（存在這台電腦），背景再抓最新的
   const key = "pf_home_" + ME.email;
@@ -2069,7 +2193,7 @@ const ST_CHIP = {"待處理": "amber", "處理中": "blue", "已回覆": "green"
 const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
 const fmtAt = iso => { if (!iso) return ""; const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 async function renderDocs(sec) {
-  sec.innerHTML = `<div class="toolbar"><h2>公文收發</h2><span class="note" id="dcCount"></span><span class="sp"></span><button class="btn" id="dcIn" hidden>＋ 收文登記</button><button class="btn primary" id="dcOut" hidden>＋ 發文登記</button></div>
+  sec.innerHTML = `<div class="toolbar"><h2>公文函件</h2><span class="note" id="dcCount"></span><span class="sp"></span><button class="btn" id="dcIn" hidden>＋ 收文登記</button><button class="btn primary" id="dcOut" hidden>＋ 發文登記</button></div>
     <div class="kpis" id="dcKpis"></div>
     <div class="filters">
       <input id="dcQ" type="search" placeholder="搜尋編號、主旨、單位、字號、相關人員" value="${esc(dcFilter.q)}">
