@@ -2210,7 +2210,7 @@ function legalDrawer(r) {
 }
 
 /* ================= 函文（收發文登記） ================= */
-let DC = null, docOpen = "", dcFilter = {q: "", dir: "", status: "open", cat: "", owner: ""};
+let DC = null, docOpen = "", dcFilter = {q: "", dir: "", status: "all", cat: "", owner: ""};   // 預設看全部狀態
 const ST_CHIP = {"待處理": "amber", "處理中": "blue", "已回覆": "green", "已結案": "green", "存查": ""};
 const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
 const fmtAt = iso => { if (!iso) return ""; const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -2220,7 +2220,7 @@ async function renderDocs(sec) {
     <div class="filters">
       <input id="dcQ" type="search" placeholder="搜尋編號、主旨、單位、字號、相關人員" value="${esc(dcFilter.q)}">
       <select id="dcDir"><option value="">收文＋發文</option><option>收文</option><option>發文</option></select>
-      <select id="dcStatus"><option value="open">未結案</option><option value="due">有回覆期限</option><option value="all">全部狀態</option></select>
+      <select id="dcStatus"><option value="all">全部狀態</option><option value="open">未結案</option><option value="due">有回覆期限</option></select>
       <select id="dcCat"><option value="">全部類別</option></select>
       <select id="dcOwner"><option value="">全部承辦人</option><option value="me">我承辦的</option></select>
       <select id="dcTarget"><option value="">全部相關對象</option></select>
@@ -2235,7 +2235,7 @@ async function renderDocs(sec) {
   $("#dcTarget").innerHTML = '<option value="">全部相關對象</option>' + docTargets().map(t => `<option>${esc(t)}</option>`).join("");
   $("#dcImp").onclick = () => docImport();
   $("#dcExp").onclick = () => docExport();
-  $("#dcStatus").innerHTML = '<option value="open">未結案</option><option value="due">有回覆期限</option><option value="all">全部狀態</option>' + DC.statuses.map(x => `<option>${esc(x)}</option>`).join("");
+  $("#dcStatus").innerHTML = '<option value="all">全部狀態</option><option value="open">未結案</option><option value="due">有回覆期限</option>' + DC.statuses.map(x => `<option>${esc(x)}</option>`).join("");
   $("#dcCat").innerHTML = '<option value="">全部類別</option>' + DC.cats.map(c => `<option>${esc(c)}</option>`).join("");
   $("#dcDir").value = dcFilter.dir; $("#dcStatus").value = dcFilter.status; $("#dcCat").value = dcFilter.cat; $("#dcOwner").value = dcFilter.owner; $("#dcTarget").value = dcFilter.target || "";
   if (!dcBound) ["dcQ", "dcDir", "dcStatus", "dcCat", "dcOwner", "dcTarget"].forEach(id => $("#" + id).addEventListener("input", () => {
