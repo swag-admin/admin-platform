@@ -227,7 +227,7 @@ nav a.ext .go{margin-left:auto;opacity:.45;display:grid}nav a.ext .go svg{width:
 @media(max-width:860px){.mo-row{padding:12px 14px;gap:10px}.mo-head{gap:12px}}
 a.btn{text-decoration:none;color:var(--fg)}
 .linkbar{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line)}.linkbar .sp{flex:1}.linkbar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-@media(max-width:860px){.linkbar .note{display:none}}
+@media(max-width:860px){.linkbar{flex-wrap:wrap}.linkbar .note{order:9;flex-basis:100%;white-space:normal;font-size:12px}}
 /* 整合設定 */
 .ig-card{padding:18px 20px}
 .ig-hd{display:flex;align-items:flex-start;gap:14px}
@@ -629,8 +629,10 @@ function extLinks() {
 /** 連結設定：整合設定頁存在平台設定（settings.links）；還沒存過就用 config.js 或預設值 */
 function allLinks() {
   const saved = ME && ME.integ && ME.integ.links;
-  return (Array.isArray(saved) && saved.length ? saved : (C.LINKS || DEFAULT_LINKS)).map((l, i) => Object.assign({id: "link" + i}, l));
+  return (Array.isArray(saved) && saved.length ? saved : (C.LINKS || DEFAULT_LINKS)).map((l, i) => { const x = Object.assign({id: "link" + i}, l); if (noEmbed(x.url)) x.embed = false; return x; });
 }
+/** 這些網站不允許被放進別的網站裡顯示（在平台內開會一片空白），一律開新分頁 */
+function noEmbed(u) { return /^https?:\/\/([\w-]+\.)*(claude\.ai|notion\.so|slack\.com)(\/|$)|^https?:\/\/mail\.google\.com\//i.test(String(u || "").trim()); }
 function linkOpen(l, p) {
   if (p.isAdmin) return true;
   const r = l.roles || (l.ft ? ["ft"] : ["ft", "pt"]);
@@ -710,6 +712,7 @@ function showFrame(id) {
   else if (false && (id === "work" || id === "duties" || id === "expense") && isFT(ME.perm)) { const bar = document.createElement("div"); bar.className = "frame-sub"; bar.innerHTML = `<div class="subtabs"><button data-go="work" aria-current="${id === "work"}">工作清單</button><button data-go="duties" aria-current="${id === "duties"}">工作分配</button><button data-go="expense" aria-current="${id === "expense"}">固定費用請款</button></div>`; $("#main").insertBefore(bar, f); f.classList.add("with-sub"); }
   else f.classList.remove("with-sub");
   f.hidden = false;
+  if (key === "work") { try { f.contentWindow.dispatchEvent(new Event("pf-shown")); } catch (e) {} }   // 工作台：藏起來時不自動更新，切回來時通知它
   if (key === "work") workTab(f, WORK_TAB[id], workTab.pendingTask);
   workTab.pendingTask = "";
 }
@@ -730,7 +733,7 @@ function showLinkFrame(l) {
   }
   const bar = document.createElement("div");
   bar.className = "frame-sub linkbar";
-  bar.innerHTML = `<b>${esc(l.name)}</b><span class="note">別的系統，資料存在它自己的試算表；畫面空白或要求登入時，請改用新分頁開啟</span><span class="sp"></span><button class="btn small" data-reload>重新載入</button><a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener">在新分頁開啟 ↗</a>`;
+  bar.innerHTML = `<b>${esc(l.name)}</b><span class="note">畫面一片空白或要求登入時，按右邊「在新分頁開啟」（有些系統不允許放在平台裡顯示）</span><span class="sp"></span><button class="btn small" data-reload>重新載入</button><a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener">在新分頁開啟 ↗</a>`;
   bar.querySelector("[data-reload]").onclick = () => { f.src = l.url; };
   main.insertBefore(bar, f);
   f.classList.add("with-sub");
@@ -771,7 +774,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("#avBtn") || e.target.closest("#meName")) { $("#menu").hidden = !$("#menu").hidden; return; }
   if (!e.target.closest("#menu")) $("#menu").hidden = true;
   const a = e.target.closest("[data-act]");
-  if (a && a.dataset.act === "logout") { try { Object.keys(localStorage).filter(k => k === "pf_me" || k.startsWith("pf_home_")).forEach(k => localStorage.removeItem(k)); } catch (e) {} PF.logout(); location.hash = ""; location.reload(); }
+  if (a && a.dataset.act === "logout") { try { Object.keys(localStorage).filter(k => k === "pf_me" || k.startsWith("pf_home_") || k.startsWith("pf_c_") || k.startsWith("pf_jy_")).forEach(k => localStorage.removeItem(k)); } catch (e) {} PF.logout(); location.hash = ""; location.reload(); }
 });
 
 /* ================= 上方搜尋：快速跳到功能 ================= */
@@ -847,11 +850,9 @@ async function renderMonthly(sec) {
   moMonth = moMonth || ym(today());
   sec.innerHTML = `<div class="toolbar"><h2>每月固定事項</h2><span class="note">正職每個月都要處理的事，每月 1 日自動重置</span><span class="sp"></span><button class="btn primary" id="moAdd" hidden>＋ 新增固定事項</button></div>
     <div id="moBody"><div class="empty"><span class="spin"></span> 載入中…</div></div>`;
-  try { MO = await PF.call("apiMonthly", [moMonth]); } catch (e) { $("#moBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
-  if (view !== "monthly") return;
-  $("#moAdd").hidden = !MO.canEdit;
-  $("#moAdd").onclick = () => moEdit(null);
-  moDraw();
+  const m0 = moMonth;
+  await cachedLoad("mo_" + m0, "apiMonthly", [m0], r => { MO = r; $("#moAdd").hidden = !MO.canEdit; $("#moAdd").onclick = () => moEdit(null); moDraw(); },
+    e => { $("#moBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }, () => view === "monthly" && moMonth === m0 && !!$("#moBody"));
 }
 function moRec(it) { return ((MO.recs || {})[it.id] || {})[moMonth] || null; }
 function moDraw() {
@@ -991,6 +992,24 @@ const VC_CLAIM_CHIP = {"未報銷": "amber", "簽核中": "blue", "已報銷": "
 const vcNoClaim = t => ["未報銷", "駁回"].includes(t.claimStatus || "未報銷");
 const VC_RENEW_CHIP = {"待確認": "amber", "續用（申請新卡）": "blue", "已換新卡": "green", "不續用": ""};
 const vcCard = id => (VC.cards || []).find(c => c.id === id);
+/* ================= 讀取加速：先顯示上次的資料 =================
+ * 這台電腦上次讀到的資料先畫出來（幾乎馬上出現），右上角顯示「更新中」，背景向伺服器拿最新的；
+ * 有變動才重畫。登出時會清掉。 */
+async function cachedLoad(key, fn, args, onData, onErr, still) {
+  const k = "pf_c_" + key + "_" + (ME && ME.email);
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {}
+  const sync = txt => { const tb = document.querySelector("#main section .toolbar"); if (!tb) return; let n = tb.querySelector(".cl-sync"); if (!n) { n = document.createElement("span"); n.className = "note cl-sync"; tb.insertBefore(n, tb.querySelector(".sp") ? tb.querySelector(".sp").nextSibling : null); } n.innerHTML = txt; };
+  if (cached && cached.v) { try { onData(cached.v, true); sync('<span class="spin"></span> 更新中'); } catch (e) { cached = null; } }
+  let r;
+  try { r = await PF.call(fn, args); }
+  catch (e) { if (!cached) onErr(e); else if (still()) { sync(""); toast("更新失敗，畫面是上次的資料：" + e.message); } return; }
+  try { localStorage.setItem(k, JSON.stringify({v: r, at: Date.now()})); } catch (e) {}
+  if (!still()) return;
+  sync("");
+  const sig = v => JSON.stringify(v, (k, x) => k === "perf" ? undefined : x);   // perf 是後端計時，每次都不同，不算變動
+  if (!cached || sig(cached.v) !== sig(r)) onData(r, false);
+}
 async function vcCall(fn, args) { VC = await PF.call(fn, args); if (VC.month) vcMonth = VC.month; return VC; }
 async function renderVcard(sec) {
   vcMonth = vcMonth || ym(today());
@@ -998,9 +1017,9 @@ async function renderVcard(sec) {
     <button class="btn" data-vcimp="cards">匯入卡片報表</button><button class="btn" data-vcimp="tx">匯入刷卡明細</button><button class="btn" data-vcimp="claims">匯入報銷明細</button><button class="btn primary" data-vcnew>＋ 新增卡片</button></div>
     <div class="subtabs" id="vcTabs"></div><div id="vcBody"><div class="empty"><span class="spin"></span> 載入中…</div></div>`;
   sec.onclick = vcClick;
-  try { await vcCall("pf_apiVcBoot", [vcMonth]); } catch (e) { $("#vcBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
-  if (view !== "vcard") return;
-  vcDraw();
+  const m0 = vcMonth;
+  await cachedLoad("vc_" + m0, "pf_apiVcBoot", [m0], r => { VC = r; if (VC.month) vcMonth = VC.month; vcDraw(); },
+    e => { $("#vcBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }, () => view === "vcard" && vcMonth === m0 && !!$("#vcBody"));
 }
 function vcDraw() {
   const pend = Object.values(VC.months || {}).reduce((a, m) => a + m.pending, 0);
@@ -1542,10 +1561,8 @@ function bsFixedNext(f, t) {
 async function renderBoss(sec) {
   sec.innerHTML = `<div class="toolbar"><h2>老闆專區</h2><span class="note">老闆的費用、罰單、送禮和收禮</span><span class="sp"></span></div>
     <div class="subtabs" id="bsTabs"></div><div id="bsBody"><div class="empty"><span class="spin"></span> 載入中…</div></div>`;
-  try { BS = await PF.call("pf_apiBossBoot"); } catch (e) { $("#bsBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
-  if (view !== "boss") return;
-  bsOcc = bsOcc || bsOccs()[0] || "";
-  bsDraw();
+  await cachedLoad("boss", "pf_apiBossBoot", [], r => { BS = r; bsOcc = bsOcc || bsOccs()[0] || ""; bsDraw(); },
+    e => { $("#bsBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }, () => view === "boss" && !!$("#bsBody"));
 }
 function bsDraw() {
   const full = BS.role === "full";
@@ -1824,7 +1841,7 @@ function igDraw() {
     <div class="ig-hd"><span class="ig-ic">${NAV_ICON[l.icon] || EXT_ICON}</span><div class="ig-tt"><input class="ig-name" data-k="name" value="${esc(l.name)}" placeholder="系統名稱"><input class="ig-desc note" data-k="desc" value="${esc(l.desc || "")}" placeholder="簡短說明"></div>${l.url ? '<span class="chip green">已連結</span>' : '<span class="chip">未設定</span>'}</div>
     <label class="fld">系統網址<input data-k="url" type="url" value="${esc(l.url || "")}" placeholder="https://..."></label>
     <label class="fld">放在側邊欄哪個分類<select data-k="group">${LINK_GROUPS.map(([k, n]) => `<option value="${k}"${linkGroup(l) === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-    <div class="fld">開啟方式<div class="ig-chks"><label class="check"><input type="radio" name="emb${i}" data-emb="1" ${l.embed ? "checked" : ""}> 在平台內開啟</label><label class="check"><input type="radio" name="emb${i}" data-emb="0" ${l.embed ? "" : "checked"}> 開新分頁</label></div></div>
+    <div class="fld">開啟方式<div class="ig-chks"><label class="check"><input type="radio" name="emb${i}" data-emb="1" ${l.embed && !noEmbed(l.url) ? "checked" : ""}${noEmbed(l.url) ? " disabled" : ""}> 在平台內開啟</label><label class="check"><input type="radio" name="emb${i}" data-emb="0" ${l.embed && !noEmbed(l.url) ? "" : "checked"}> 開新分頁</label></div><div class="note ig-noemb" style="margin-top:6px;color:#B45F06"${noEmbed(l.url) ? "" : " hidden"}>這個網站不允許嵌入其他網站，在平台內開會一片空白，所以會用新分頁開啟</div></div>
     <div class="fld">開放對象<div class="ig-chks"><label class="check"><input type="checkbox" checked disabled> 管理員</label>${ROLE_OPTS.map(([k, n]) => `<label class="check"><input type="checkbox" data-role="${k}" ${(l.roles || ["ft", "pt"]).includes(k) ? "checked" : ""}> ${n}</label>`).join("")}</div></div>
     <div class="ig-foot">${l.url ? `<a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener">測試開啟 ↗</a>` : ""}<span class="sp"></span><button class="btn small danger" data-rm="${i}">移除</button></div></div>`;
   $("#igSys").innerHTML = builtin.map(b => `<div class="card ig-card ig-sys"><div class="ig-hd"><span class="ig-ic">${NAV_ICON[b.icon]}</span><div class="ig-tt"><b>${b.name}</b><div class="note">${b.desc}</div></div><span class="chip green">已連結</span></div>
@@ -1837,6 +1854,11 @@ function igDraw() {
     const l = IG.links[+c.dataset.i], k = e.target.dataset.k;
     if (k) l[k] = e.target.value.trim();
     if (e.target.dataset.emb) l.embed = e.target.dataset.emb === "1";
+    if (k === "url") {   // 貼上不能嵌入的網址（例如 claude.ai）：自動改成開新分頁
+      const no = noEmbed(l.url), [r1, r0] = c.querySelectorAll("[data-emb]");
+      r1.disabled = no; c.querySelector(".ig-noemb").hidden = !no;
+      if (no) { l.embed = false; r0.checked = true; }
+    }
     if (e.target.dataset.role) l.roles = [...c.querySelectorAll("[data-role]:checked")].map(x => x.dataset.role);
   };
   box.onchange = box.oninput;
@@ -1847,7 +1869,7 @@ function igDraw() {
 }
 async function igSave() {
   const b = $("#igSave");
-  const links = IG.links.filter(l => l.name || l.url).map(l => ({id: l.id, name: l.name || "未命名系統", desc: l.desc || "", url: l.url || "", icon: l.icon || "", roles: l.roles || ["ft"], embed: !!l.embed, group: linkGroup(l)}));
+  const links = IG.links.filter(l => l.name || l.url).map(l => ({id: l.id, name: l.name || "未命名系統", desc: l.desc || "", url: l.url || "", icon: l.icon || "", roles: l.roles || ["ft"], embed: !!l.embed && !noEmbed(l.url), group: linkGroup(l)}));
   if (links.some(l => l.url && !/^https:\/\//.test(l.url))) return toast("網址要以 https:// 開頭");
   if (IG.todo.mode === "external" && !/^https:\/\//.test(IG.todo.url = $("#igTodoU").value.trim())) return toast("請填外部待辦系統的網址（https://）");
   b.disabled = true;
@@ -2204,21 +2226,25 @@ async function renderDocs(sec) {
       <select id="dcTarget"><option value="">全部相關對象</option><option>公司</option><option>員工</option><option>主播</option><option>其他</option></select>
     </div>
     <div id="dcBody"><div class="empty"><span class="spin"></span> 載入中…</div></div>`;
-  try { DC = await PF.call("pf_apiDocs"); } catch (e) { $("#dcBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
-  if (view !== "docs") return;
+  let dcBound = false;
+  await cachedLoad("docs", "pf_apiDocs", [], r => { DC = r; docSetup(); },
+    e => { $("#dcBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }, () => view === "docs" && !!$("#dcBody"));
+  function docSetup() {
   $("#dcIn").hidden = $("#dcOut").hidden = !DC.canEdit;
-  $("#dcStatus").innerHTML += DC.statuses.map(x => `<option>${esc(x)}</option>`).join("");
-  $("#dcCat").innerHTML += DC.cats.map(c => `<option>${esc(c)}</option>`).join("");
+  $("#dcStatus").innerHTML = '<option value="open">未結案</option><option value="due">有回覆期限</option><option value="all">全部狀態</option>' + DC.statuses.map(x => `<option>${esc(x)}</option>`).join("");
+  $("#dcCat").innerHTML = '<option value="">全部類別</option>' + DC.cats.map(c => `<option>${esc(c)}</option>`).join("");
   $("#dcDir").value = dcFilter.dir; $("#dcStatus").value = dcFilter.status; $("#dcCat").value = dcFilter.cat; $("#dcOwner").value = dcFilter.owner; $("#dcTarget").value = dcFilter.target || "";
-  ["dcQ", "dcDir", "dcStatus", "dcCat", "dcOwner", "dcTarget"].forEach(id => $("#" + id).addEventListener("input", () => {
+  if (!dcBound) ["dcQ", "dcDir", "dcStatus", "dcCat", "dcOwner", "dcTarget"].forEach(id => $("#" + id).addEventListener("input", () => {
     dcFilter = {q: $("#dcQ").value, dir: $("#dcDir").value, status: $("#dcStatus").value, cat: $("#dcCat").value, owner: $("#dcOwner").value, target: $("#dcTarget").value, kpi: ""}; docTable();
   }));
   // 上方狀態卡：點一下就篩選出那些公文，再點一次取消
   $("#dcKpis").onclick = e => { const b = e.target.closest("[data-dck]"); if (!b) return; dcFilter.kpi = dcFilter.kpi === b.dataset.dck ? "" : b.dataset.dck; docTable(); };
   $("#dcIn").onclick = () => docDrawer(null, "收文");
   $("#dcOut").onclick = () => docDrawer(null, "發文");
+  dcBound = true;
   docTable();
   if (docOpen) { const r = DC.rows.find(x => x.id === docOpen); docOpen = ""; if (r) docDrawer(r); }
+  }
 }
 const DC_KPI = {
   open: ["處理中", r => !DC.closed.includes(r.status), "📂"],
@@ -2457,11 +2483,8 @@ function mdHtml(t) {
 }
 async function renderInfo(sec) {
   sec.innerHTML = `<div class="toolbar"><h2>行政資料</h2><span class="sp"></span><button class="btn primary" id="ifAdd" hidden>＋ 新增頁面</button></div><div id="ifBody"><div class="empty"><span class="spin"></span> 載入中…</div></div>`;
-  try { IF = await PF.call("pf_apiInfoList"); } catch (e) { $("#ifBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
-  if (view !== "info") return;
-  $("#ifAdd").hidden = !IF.canEdit;
-  $("#ifAdd").onclick = () => infoEdit(null);
-  infoDraw();
+  await cachedLoad("info", "pf_apiInfoList", [], r => { IF = r; $("#ifAdd").hidden = !IF.canEdit; $("#ifAdd").onclick = () => infoEdit(null); infoDraw(); },
+    e => { $("#ifBody").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }, () => view === "info" && !!$("#ifBody"));
 }
 function infoDraw() {
   const rows = IF.rows;
